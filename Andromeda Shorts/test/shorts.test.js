@@ -29,6 +29,9 @@ test('package versions match', () => {
   assert.equal(lock.packages[''].version, pkg.version);
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8').split('\n')[2];
   assert.match(readme, new RegExp(`Version ${pkg.version.replace(/\./g, '\\.')}\\b`));
+  const manifest = fs.readFileSync(path.join(root, 'android', 'AndroidManifest.xml'), 'utf8');
+  assert.match(manifest, /android:versionName="([^"]+)"/);
+  assert.equal(manifest.match(/android:versionName="([^"]+)"/)[1], pkg.version, 'the Android app version');
 });
 
 for (const f of stories) {

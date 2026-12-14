@@ -3,6 +3,8 @@
 # ANTHROPIC_API_KEY repository secret) or leave it empty for a storyboard from stories/.
 # When it finishes, download the "short" artifact: video, thumbnail, title and description.
 name: "Andromeda Shorts: make a video"
+# The Andromeda Shorts Android app starts this workflow and finds its run by request_id.
+run-name: "${{ inputs.topic || inputs.storyboard }}${{ inputs.request_id && format(' · {0}', inputs.request_id) || '' }}"
 
 on:
   workflow_dispatch:
@@ -17,6 +19,14 @@ on:
         default: "ww2-start.json"
       notes:
         description: "Notes for the writer (optional)"
+        required: false
+        default: ""
+      voice:
+        description: "Voice (optional, e.g. en-US-AndrewNeural)"
+        required: false
+        default: ""
+      request_id:
+        description: "Set by the Android app to find this run (leave empty)"
         required: false
         default: ""
 
@@ -44,6 +54,7 @@ jobs:
           TOPIC: ${{ inputs.topic }}
           STORYBOARD: ${{ inputs.storyboard }}
           NOTES: ${{ inputs.notes }}
+          VOICE: ${{ inputs.voice }}
           SHORTS_OUTPUT: ${{ github.workspace }}/short
         run: |
           if [ -n "$TOPIC" ]; then
@@ -54,5 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: short
-          path: short/
+          path: |
+            short/
+            !short/**/voiceover.wav
           retention-days: 14

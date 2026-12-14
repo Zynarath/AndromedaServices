@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.0.2 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.1.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
@@ -41,7 +41,48 @@ The map uses Natural Earth's modern borders, with 1939 Germany (Pomerania, Siles
 Prussia), 1939 Poland and the 1939 partition line drawn on top (`src/data/history-shapes.js`).
 Other eras use modern borders for now; add shapes to that file for more.
 
-## Use it from your phone, now
+## The Android app
+
+[`AndromedaShorts.apk`](AndromedaShorts.apk) is a phone app for all of it: type a topic, tap
+**Make video**, watch its progress, then preview the short, save it to the gallery and post it to
+TikTok or YouTube. The video itself is made on GitHub Actions (free), so the phone doesn't get
+hot and you can close the app while it works.
+
+**Install:** open the APK link above on the phone, tap the download button, open the file and
+allow "install unknown apps" for your browser when Android asks. (Android 10 or newer.)
+
+**Set up once** (the app's Settings tab has these steps and links too):
+
+1. Make a GitHub token: <https://github.com/settings/personal-access-tokens/new>. Repository
+   access: *Only select repositories* → AndromedaServices. Permissions: **Actions: Read and
+   write** and **Contents: Read-only**. Paste it into Settings and tap **Save and test**. The
+   token stays on the phone and is only sent to api.github.com.
+2. For new topics (not the ready-made scripts), add the `ANTHROPIC_API_KEY` repository secret:
+   see step 1 of Option 1 below.
+
+**Using it:**
+
+- **Make**: a topic (and notes, like "focus on the Navy"), a voice, or a ready-made script from
+  `stories/`. The run list under it shows each video being made, with Cancel, and **Why?** if
+  one fails. Finished videos download by themselves (GitHub keeps them 14 days).
+- **Videos**: every downloaded short. Tap one to play it, then:
+  - **Post to TikTok**: copies the description and hashtags, then opens TikTok's post screen with
+    the video. Paste the caption there and post.
+  - **Post to YouTube**: copies the title and opens YouTube's upload with the video.
+  - **Save to phone** (Movies/Andromeda Shorts, with the thumbnail in Pictures), **Share…**, and
+    copy buttons for the title, description and tags.
+
+Posting by itself, with no taps, needs TikTok's Content Posting API (an approved developer app)
+and YouTube's Data API; that's in *Coming next*.
+
+**Building it** (`android/`): plain Java, no Gradle. With the Android SDK
+(`platforms;android-34`, `build-tools;35.0.0`) and a JDK: `cd android && ANDROID_HOME=... ./build.sh`.
+The first build makes a signing key, `android/andromeda-shorts.keystore`, which is not in the
+repository: an APK signed with a different key can't update the installed app, so uninstall
+the old one first (your downloaded videos are deleted with it; saved ones stay in the gallery).
+Add 1 to `android:versionCode` in `android/AndroidManifest.xml` for every new APK.
+
+## Use it from your phone, without the app
 
 ### Option 1: GitHub Actions (nothing to install)
 

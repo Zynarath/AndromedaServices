@@ -19,6 +19,10 @@ let story;
 if (what.endsWith('.json') && fs.existsSync(what)) {
   story = JSON.parse(fs.readFileSync(what, 'utf8'));
 } else {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+    console.error('Error: no ANTHROPIC_API_KEY, so Claude can\'t write a script for a new topic. On GitHub, add it as a repository secret (Settings → Secrets and variables → Actions).');
+    process.exit(1);
+  }
   const { writeStoryboard } = await import('./writer.js');
   console.log(`Writing a storyboard for "${what}"...`);
   story = await writeStoryboard(what, { notes: process.env.NOTES || '' });
@@ -28,6 +32,9 @@ if (what.endsWith('.json') && fs.existsSync(what)) {
   console.log(`Storyboard saved: ${file}`);
   if (writeOnly) process.exit(0);
 }
+
+// VOICE overrides the storyboard's voice (the Android app and GitHub Actions use it)
+if (process.env.VOICE) story.voice = process.env.VOICE;
 
 let last = '';
 const res = await makeVideo(story, {
