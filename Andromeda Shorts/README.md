@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.1.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.2.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
@@ -41,6 +41,31 @@ The map uses Natural Earth's modern borders, with 1939 Germany (Pomerania, Siles
 Prussia), 1939 Poland and the 1939 partition line drawn on top (`src/data/history-shapes.js`).
 Other eras use modern borders for now; add shapes to that file for more.
 
+## The studio (web app)
+
+`npm start` opens a production studio at <http://localhost:8093>, laid out for a phone or a PC:
+
+- **Overview**: what's being made, what waits for review, the next schedule slots, recent
+  activity and whether the renderer, Claude and the platforms are ready.
+- **Ideas & Topics**: add topics or let Claude suggest some (marked *not researched*); near
+  duplicates of your topics and recent videos are flagged and need a reason to keep. Queue,
+  defer, reject (with a reason) or remove them.
+- **Production Queue**: every job with its stage (queued, scripting, rendering, quality check,
+  awaiting review, failed, cancelled), progress, attempts and errors; Cancel and Retry.
+- **Review & Approval**: the exact video and thumbnail, the script and sources, the editable
+  title, description, hashtags, tags and destinations, the automated checks, and Approve,
+  Request changes, Reject, Defer or Regenerate.
+- **Schedule** (agenda and calendar), **Published**, **Analytics** and **Channel Settings**
+  (one history channel: voice, style notes, target length, daily times, destinations).
+- **New video**: the original topic → video form, the ready-made scripts and the script editor.
+
+**Nothing is published without your approval.** An approval is for one exact version: the hashes
+of the video, thumbnail, script and publishing details. Any change afterwards (an edit, a new
+destination, a remake) sends it back to review, and the server refuses to publish anything that
+isn't approved. Publishing to YouTube and TikTok through their official APIs, and analytics,
+aren't built yet: those screens say so instead of showing made-up numbers. How it all fits
+together, every API route, and what's still to build: [`STUDIO.md`](STUDIO.md).
+
 ## The Android app
 
 [`AndromedaShorts.apk`](AndromedaShorts.apk) is a phone app for all of it: type a topic, tap
@@ -63,9 +88,11 @@ allow "install unknown apps" for your browser when Android asks. (Android 10 or 
 **Using it:**
 
 - **Make**: a topic (and notes, like "focus on the Navy"), a voice, or a ready-made script from
-  `stories/`. The run list under it shows each video being made, with Cancel, and **Why?** if
+  `stories/`. The production queue under it shows each video being made, with Cancel, and **Why?** if
   one fails. Finished videos download by themselves (GitHub keeps them 14 days).
-- **Videos**: every downloaded short. Tap one to play it, then:
+- **Review**: every downloaded short, with its review state. Tap one to watch it, look at the
+  checks, and **Approve** or **Reject** it (with a reason). Posting stays locked until it is
+  approved; the approval is for that exact file, so a new download needs approving again. Then:
   - **Post to TikTok**: copies the description and hashtags, then opens TikTok's post screen with
     the video. Paste the caption there and post.
   - **Post to YouTube**: copies the title and opens YouTube's upload with the video.
@@ -134,6 +161,7 @@ The web app only answers on this device. To use it from your phone over Wi-Fi, s
 | `SHORTS_MODEL` | The Claude model for scripts (default `claude-opus-5-5`). |
 | `PORT`, `HOST`, `SHORTS_PASSWORD` | Where the web app listens, and its password. |
 | `SHORTS_OUTPUT` | Where finished videos go (default `output/`). |
+| `SHORTS_DATA` | Where the studio keeps topics, jobs, reviews and the schedule (default `data/studio.json`). |
 | `FFMPEG` | The full path to ffmpeg, if it isn't on PATH. |
 | `SHORTS_PRESET` | ffmpeg's x264 preset: `veryfast` on a slow phone, `slow` for smaller files. |
 
@@ -173,9 +201,12 @@ A storyboard is JSON; `stories/ww2-start.json` uses every feature. A scene looks
 
 The plan is to make and upload several videos a day, to several accounts, by itself:
 
-- [ ] Upload to YouTube (YouTube Data API, one sign-in per channel) and TikTok (Content
-      Posting API, needs an approved developer app)
-- [ ] A queue of topics per channel and a daily schedule (GitHub Actions on a timer, or the PC)
+- [x] A studio: topics, production queue, review and approval, schedule (1.2.0)
+- [ ] Publish approved videos to YouTube (YouTube Data API, one sign-in per channel) and TikTok
+      (Content Posting API, needs an approved developer app), only through the approval gate
+- [ ] A worker that makes queued topics and publishes approved slots on time, by itself
+- [ ] Research before scripting (collected sources), and analytics from the platforms
+- [ ] More channels (designed for, not built: one history channel for now)
 - [ ] More historical borders (Rome, Napoleon, World War 1, the Cold War) and more characters
 - [ ] Background music and more sound effects
 - [ ] Other subjects besides history

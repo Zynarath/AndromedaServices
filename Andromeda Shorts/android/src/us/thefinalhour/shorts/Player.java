@@ -19,7 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.VideoView;
 
-/** One video: plays it, and saves, copies or posts it. */
+/** One video: plays it for review, approves or rejects it, then saves, copies or posts it (only once approved). */
 final class Player {
     static final String[] TIKTOK = {"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"};
     static final String YOUTUBE = "com.google.android.youtube";
@@ -73,13 +73,49 @@ final class Player {
         col.addView(title);
         col.addView(ui.note(String.format(java.util.Locale.US, "%.1f seconds · 1080×1920", v.duration)));
 
-        // posting
-        LinearLayout post = ui.card(col, null);
-        ((LinearLayout.LayoutParams) post.getLayoutParams()).topMargin = ui.dp(12);
-        Button tiktok = ui.button("Post to TikTok", Ui.TIKTOK, x -> postTo(TIKTOK, "TikTok", v.caption()));
-        Button youtube = ui.button("Post to YouTube", Ui.YOUTUBE, x -> postTo(new String[]{YOUTUBE}, "YouTube", v.title));
+        // review: nothing is posted before it is approved
+        java.util.List<String[]> checks = Library.checks(v);
+        int fails = Library.count(checks, "fail"), warns = Library.count(checks, "warn");
+        boolean approved = "approved".equals(v.review);
+        LinearLayout rev = ui.card(col, "Review & Approval");
+        ((LinearLayout.LayoutParams) rev.getLayoutParams()).topMargin = ui.dp(12);
+        String when = v.reviewedAt > 0 ? java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(new java.util.Date(v.reviewedAt)) : "";
+        rev.addView(ui.chip(approved ? "Approved " + when : "rejected".equals(v.review) ? "Rejected" : "Awaiting review",
+            approved ? Ui.GREEN : "rejected".equals(v.review) ? Ui.RED : Ui.ACCENT));
+        if (!v.reviewReason.isEmpty()) rev.addView(ui.note(v.reviewReason));
+        for (String[] c : checks) {
+            int color = c[0].equals("pass") ? Ui.GREEN : c[0].equals("warn") ? Ui.ACCENT : Ui.RED;
+            TextView t = ui.text((c[0].equals("pass") ? "✓  " : c[0].equals("warn") ? "!  " : "✕  ") + c[1] + ": " + c[2], 14, color);
+            t.setPadding(0, ui.dp(6), 0, 0);
+            rev.addView(t);
+        }
+        if (!approved) {
+            Button approve = ui.button("Approve", 0xFF1F7A48, x -> {
+                Runnable yes = () -> a.io.execute(() -> {
+                    try { a.library.approve(v); a.main.post(() -> { a.toast("Approved"); a.openVideo(v); }); }
+                    catch (Exception e) { a.main.post(() -> a.alert("Couldn't approve", e.getMessage())); }
+                });
+                if (warns > 0) a.confirm("There " + (warns == 1 ? "is 1 warning" : "are " + warns + " warnings") + " above. Have you checked them, and watched the video?", yes);
+                else a.confirm("Approve this exact video for posting?", yes);
+            });
+            lock(approve, fails == 0);
+            Button reject = ui.button("Reject", 2, x -> a.ask("Reject this video?", "Reason", reason -> { a.library.reject(v, reason); a.toast("Rejected"); a.openVideo(v); }));
+            rev.addView(ui.buttons(approve, reject));
+            rev.addView(ui.note(fails > 0 ? "It can't be approved while a check fails." : "Watch it first. Posting stays locked until you approve it, and a new download of it needs approving again."));
+        } else {
+            rev.addView(ui.wide(ui.button("Withdraw the approval", 0, x -> { v.review = "awaiting review"; v.approvedVersion = ""; v.reviewReason = "Approval withdrawn"; a.library.saveApp(v); a.openVideo(v); })));
+        }
+
+        // posting: only once approved
+        LinearLayout post = ui.card(col, "Post");
+        Button tiktok = ui.button("Post to TikTok", Ui.TIKTOK, x -> gated(() -> postTo(TIKTOK, "TikTok", v.caption())));
+        Button youtube = ui.button("Post to YouTube", Ui.YOUTUBE, x -> gated(() -> postTo(new String[]{YOUTUBE}, "YouTube", v.title)));
+        lock(tiktok, approved);
+        lock(youtube, approved);
         post.addView(ui.buttons(tiktok, youtube));
-        post.addView(ui.note("Opens the app with this video ready to post. The caption (or, for YouTube, the title) is copied first: paste it, then tap Post."));
+        post.addView(ui.note(approved
+            ? "Opens the app with this video ready to post. The caption (or, for YouTube, the title) is copied first: paste it, then tap Post."
+            : "Locked: approve the video above first."));
 
         LinearLayout save = ui.card(col, null);
         Button saveBtn = ui.button(v.savedUri != null ? "Saved to phone ✓" : "Save to phone", 1, null);
@@ -90,7 +126,9 @@ final class Player {
                 catch (Exception e) { a.main.post(() -> { saveBtn.setEnabled(true); a.alert("Couldn't save", e.getMessage()); }); }
             });
         });
-        save.addView(ui.buttons(saveBtn, ui.button("Share…", 0, x -> share(null))));
+        Button shareBtn = ui.button("Share…", 0, x -> gated(() -> share(null)));
+        lock(shareBtn, approved);
+        save.addView(ui.buttons(saveBtn, shareBtn));
 
         LinearLayout text = ui.card(col, "Title, description and tags");
         text.addView(field("Title", v.title));
@@ -117,6 +155,21 @@ final class Player {
         t.setTextIsSelectable(true);
         box.addView(t);
         return box;
+    }
+
+    static void lock(Button b, boolean on) { b.setEnabled(on); b.setAlpha(on ? 1f : 0.4f); }
+
+    /** Runs a posting action only if this exact video is still the approved one. */
+    void gated(Runnable post) {
+        a.io.execute(() -> {
+            try {
+                boolean ok = a.library.canPost(v);
+                a.main.post(() -> {
+                    if (ok) post.run();
+                    else { a.alert("Not approved", "This video isn't approved, or it changed after it was approved. Review it again first."); a.openVideo(v); }
+                });
+            } catch (Exception e) { a.main.post(() -> a.alert("Couldn't check the video", e.getMessage())); }
+        });
     }
 
     void toggle() {

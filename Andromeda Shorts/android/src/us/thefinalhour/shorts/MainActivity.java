@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
 
     FrameLayout content;
     LinearLayout tabs;
-    int tab = 0; // 0 make, 1 videos, 2 settings
+    int tab = 0; // 0 make, 1 review, 2 settings
     Player player; // the open video, if any
 
     // Make screen state
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         closePlayerQuietly();
         main.removeCallbacks(poll);
         tabs.removeAllViews();
-        String[] names = {"Make", "Videos", "Settings"};
+        String[] names = {"Make", "Review", "Settings"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             TextView t = ui.text(names[i], 15, i == which ? Ui.ACCENT : Ui.DIM);
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
         card.addView(go, gp);
         card.addView(ui.note("A new topic is written by Claude (needs the ANTHROPIC_API_KEY secret on GitHub). Making a video takes about 6–10 minutes; you can leave the app meanwhile."));
 
-        LinearLayout rc = ui.card(col, "On GitHub");
+        LinearLayout rc = ui.card(col, "Production queue");
         runsBox = ui.column();
         rc.addView(runsBox);
         runsNote = ui.note(token().isEmpty() ? "Nothing yet." : "Loading…");
@@ -456,15 +456,16 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---- Videos ----
+    // ---- Review ----
 
     View videosScreen() {
         ScrollView[] sv = new ScrollView[1];
         LinearLayout col = page(sv);
         List<Library.Video> vids = library.list();
-        LinearLayout card = ui.card(col, "On this phone");
+        LinearLayout card = ui.card(col, "Review & Approval");
+        card.addView(ui.note("Every video waits here for your review. Posting unlocks only after you approve it."));
         if (vids.isEmpty()) {
-            card.addView(ui.note("No videos yet. Make one, or download one from the Make tab."));
+            card.addView(ui.note("Nothing to review yet. Make a video, or download one from the Make tab."));
         }
         for (Library.Video v : vids) {
             LinearLayout r = ui.row();
@@ -481,6 +482,11 @@ public class MainActivity extends Activity {
             TextView t = ui.text(v.title, 16, Ui.TEXT);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             info.addView(t);
+            TextView st = ui.chip("approved".equals(v.review) ? "Approved" : "rejected".equals(v.review) ? "Rejected" : "Awaiting review",
+                "approved".equals(v.review) ? Ui.GREEN : "rejected".equals(v.review) ? Ui.RED : Ui.ACCENT);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.topMargin = ui.dp(4);
+            info.addView(st, sp);
             info.addView(ui.note(String.format(java.util.Locale.US, "%.0f s · %s%s", v.duration, ago(Instant.ofEpochMilli(v.made)), v.savedUri != null ? " · saved" : "")));
             TextView d = ui.note(v.description);
             d.setMaxLines(3);
@@ -585,6 +591,20 @@ public class MainActivity extends Activity {
 
     void alert(String title, String msg) {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show();
+    }
+
+    /** Asks for a short text (a reason); calls back only with a non-empty answer. */
+    void ask(String title, String hint, java.util.function.Consumer<String> answer) {
+        EditText e = ui.field(hint, true, false);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+        box.addView(e);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(box)
+            .setPositiveButton("OK", (d, w) -> {
+                String t = e.getText().toString().trim();
+                if (t.isEmpty()) toast("Write a reason");
+                else answer.accept(t);
+            }).setNegativeButton("Cancel", null).show();
     }
 
     void confirm(String msg, Runnable yes) {

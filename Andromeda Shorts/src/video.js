@@ -9,7 +9,7 @@ import { drawCharacter } from './characters.js';
 
 export const W = 1080, H = 1920;
 
-export async function renderVideo(timeline, audioFile, outFile, { onProgress = () => {}, fps = timeline.fps } = {}) {
+export async function renderVideo(timeline, audioFile, outFile, { onProgress = () => {}, fps = timeline.fps, signal } = {}) {
   const fr = new FrameRenderer(timeline, W, H);
   const frames = Math.ceil(timeline.duration * fps);
   const ff = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y',
@@ -25,6 +25,7 @@ export async function renderVideo(timeline, audioFile, outFile, { onProgress = (
   });
   const started = Date.now();
   for (let f = 0; f < frames; f++) {
+    if (signal?.aborted) { ff.kill(); await done.catch(() => {}); throw new Error('Cancelled'); }
     const buf = fr.render(f / fps);
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
     if (f % 15 === 0) {

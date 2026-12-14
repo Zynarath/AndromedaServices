@@ -33,6 +33,10 @@ final class Library {
         double duration;
         long made;
         String savedUri; // the copy in the phone's gallery, once saved
+        int sources;
+        // review: "awaiting review", "approved" or "rejected"; an approval is for one exact version
+        String review = "awaiting review", reviewReason = "", approvedVersion = "";
+        long reviewedAt;
 
         File video() { return new File(dir, "video.mp4"); }
         File thumbnail() { return new File(dir, "thumbnail.png"); }
@@ -76,10 +80,16 @@ final class Library {
             v.tags = join(j.optJSONArray("tags"), ", ");
             v.hashtags = join(j.optJSONArray("hashtags"), " ");
             v.duration = j.optDouble("duration", 0);
+            JSONArray src = j.optJSONArray("sources");
+            v.sources = src == null ? 0 : src.length();
             File app = new File(d, "app.json");
             JSONObject a = app.exists() ? new JSONObject(readText(app)) : new JSONObject();
             v.made = a.optLong("made", d.lastModified());
             v.savedUri = a.optString("savedUri", null);
+            v.review = a.optString("review", "awaiting review");
+            v.reviewReason = a.optString("reviewReason", "");
+            v.approvedVersion = a.optString("approvedVersion", "");
+            v.reviewedAt = a.optLong("reviewedAt", 0);
             return v;
         } catch (IOException | JSONException e) {
             return null;
@@ -98,6 +108,10 @@ final class Library {
             JSONObject a = new JSONObject();
             a.put("made", v.made);
             if (v.savedUri != null) a.put("savedUri", v.savedUri);
+            a.put("review", v.review);
+            a.put("reviewReason", v.reviewReason);
+            a.put("approvedVersion", v.approvedVersion);
+            a.put("reviewedAt", v.reviewedAt);
             writeText(new File(v.dir, "app.json"), a.toString());
         } catch (JSONException | IOException ignored) { }
     }
@@ -138,6 +152,79 @@ final class Library {
     }
 
     void delete(Video v) { deleteAll(v.dir); }
+
+    // ---- review ----
+
+    /** The exact version: a SHA-256 of the video, thumbnail, script and publishing details. */
+    static String version(Video v) throws IOException {
+        try {
+            java.security.MessageDigest all = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            for (String name : new String[]{"video.mp4", "thumbnail.png", "storyboard.json", "upload.json"}) {
+                File f = new File(v.dir, name);
+                all.update(name.getBytes(StandardCharsets.UTF_8));
+                if (!f.exists()) continue;
+                try (InputStream in = new FileInputStream(f)) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) all.update(buf, 0, n);
+                }
+            }
+            StringBuilder s = new StringBuilder();
+            for (byte b : all.digest()) s.append(String.format("%02x", b));
+            return s.substring(0, 16);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Automated checks, like the studio's: each is {status, label, detail}; status pass, warn or fail. */
+    static List<String[]> checks(Video v) {
+        List<String[]> out = new ArrayList<>();
+        boolean video = v.video().length() > 0;
+        out.add(new String[]{video ? "pass" : "fail", "Render complete", video ? String.format(java.util.Locale.US, "%.1f MB", v.video().length() / 1e6) : "video.mp4 is missing"});
+        boolean dur = v.duration >= 5 && v.duration <= 180;
+        out.add(new String[]{dur ? "pass" : "fail", "Duration", String.format(java.util.Locale.US, "%.1f s%s", v.duration, dur ? "" : " (Shorts: up to 3 minutes)")});
+        boolean th = v.thumbnail().length() > 0;
+        out.add(new String[]{th ? "pass" : "warn", "Thumbnail", th ? "1080×1920" : "missing"});
+        String meta = v.title.isEmpty() ? "no title" : v.title.length() > 100 ? "title over 100 characters" : v.description.isEmpty() ? "no description" : v.hashtags.isEmpty() ? "no hashtags" : "";
+        out.add(new String[]{v.title.isEmpty() ? "fail" : meta.isEmpty() ? "pass" : "warn", "Metadata complete", meta.isEmpty() ? "Title, description and hashtags" : meta});
+        out.add(new String[]{v.sources > 0 ? "pass" : "warn", "Sources attached", v.sources > 0 ? v.sources + " source note(s)" : "None: check the facts yourself"});
+        return out;
+    }
+
+    static int count(List<String[]> checks, String status) {
+        int n = 0;
+        for (String[] c : checks) if (c[0].equals(status)) n++;
+        return n;
+    }
+
+    void approve(Video v) throws IOException {
+        if (count(checks(v), "fail") > 0) throw new IOException("A check fails, so it can't be approved.");
+        v.approvedVersion = version(v);
+        v.review = "approved";
+        v.reviewReason = "";
+        v.reviewedAt = System.currentTimeMillis();
+        saveApp(v);
+    }
+
+    void reject(Video v, String reason) {
+        v.review = "rejected";
+        v.reviewReason = reason;
+        v.approvedVersion = "";
+        v.reviewedAt = System.currentTimeMillis();
+        saveApp(v);
+    }
+
+    /** Whether this exact video may be posted: approved, and unchanged since. Reads the files, so not on the main thread. */
+    boolean canPost(Video v) throws IOException {
+        if (!"approved".equals(v.review)) return false;
+        if (version(v).equals(v.approvedVersion)) return true;
+        v.review = "awaiting review"; // it changed after it was approved
+        v.reviewReason = "It changed after it was approved";
+        v.approvedVersion = "";
+        saveApp(v);
+        return false;
+    }
 
     /** Copies the video into the gallery (Movies/Andromeda Shorts) once; returns its address. */
     Uri saveToGallery(Video v) throws IOException {

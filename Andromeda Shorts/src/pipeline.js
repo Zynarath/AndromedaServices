@@ -24,7 +24,7 @@ export function slug(s) {
  * story: storyboard object. onStep({step, detail, progress}) reports progress.
  * Returns the folder and its files.
  */
-export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30 } = {}) {
+export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30, signal } = {}) {
   if (!hasFfmpeg()) throw new Error('ffmpeg is not installed. On a phone (Termux): pkg install ffmpeg. On Windows: winget install ffmpeg.');
   const { story, warnings } = checkStoryboard(input);
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
@@ -34,7 +34,9 @@ export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30 } =
 
   onStep({ step: 'voice', detail: 'Recording the voice-over', progress: 0 });
   const voice = [];
+  const stop = () => { if (signal?.aborted) throw new Error('Cancelled'); };
   for (let i = 0; i < story.scenes.length; i++) {
+    stop();
     voice.push(await speak(story.scenes[i].narration, { voice: story.voice || DEFAULT_VOICE, rate: story.rate || '+8%', cacheDir: CACHE }));
     onStep({ step: 'voice', detail: `Voice-over ${i + 1}/${story.scenes.length}`, progress: (i + 1) / story.scenes.length });
   }
@@ -59,7 +61,9 @@ export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30 } =
 
   onStep({ step: 'video', detail: 'Drawing the video', progress: 0 });
   const mp4 = path.join(dir, 'video.mp4');
+  stop();
   await renderVideo(timeline, wav, mp4, {
+    signal,
     onProgress: ({ frame, frames, eta }) => onStep({ step: 'video', detail: `Frame ${frame}/${frames}${eta != null ? `, about ${Math.ceil(eta)} s left` : ''}`, progress: frame / frames }),
   });
 

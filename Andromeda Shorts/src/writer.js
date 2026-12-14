@@ -83,3 +83,29 @@ export async function writeStoryboard(topic, { notes = '', onText } = {}) {
   }
   throw new Error('No storyboard.');
 }
+
+/**
+ * Suggests new topics for the channel: [{ title, rationale }]. Ideas only: nothing here has been
+ * researched or checked, and the studio shows them that way.
+ */
+export async function suggestTopics({ niche, avoid = [], count = 8 } = {}) {
+  const client = new Anthropic();
+  const stream = client.beta.messages.stream({
+    model: MODEL,
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    thinking: { type: 'adaptive' },
+    output_config: { effort: 'medium' },
+    system: `You suggest topics for a channel of 45-65 second cartoon history videos (YouTube Shorts, TikTok) told with flat-colour maps, arrows and big-headed cartoon characters. Good topics have one clear storyline, a hook, and a map that changes. Reply with only a JSON array of objects { "title": a short topic (under 70 characters), "rationale": one sentence on why it would work as a short }.`,
+    messages: [{ role: 'user', content: `Channel: ${niche || 'history'}\nSuggest ${count} topics.${avoid.length ? `\nIt already has these, so avoid them and close variants:\n- ${avoid.slice(0, 80).join('\n- ')}` : ''}` }],
+  });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw new Error('Claude declined to suggest topics.');
+  const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  const start = text.indexOf('['), end = text.lastIndexOf(']');
+  if (start < 0 || end < start) throw new Error('Claude did not return a list of topics.');
+  const list = JSON.parse(text.slice(start, end + 1));
+  return list.filter((t) => t && typeof t.title === 'string')
+    .map((t) => ({ title: t.title.trim().slice(0, 200), rationale: String(t.rationale || '').trim().slice(0, 600) }));
+}

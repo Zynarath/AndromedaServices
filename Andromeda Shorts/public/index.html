@@ -3,177 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16181d">
-<title>Andromeda Shorts</title>
-<style>
-  :root { --bg:#16181d; --card:#20232b; --line:#323743; --text:#eef0f4; --dim:#9aa1ae; --accent:#ffd23f; --blue:#4a82d9; --red:#e0574f; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 60px; }
-  h1 { font-size: 24px; margin: 6px 0 2px; letter-spacing: .3px; }
-  h1 span { color: var(--accent); }
-  h2 { font-size: 17px; margin: 0 0 10px; }
-  .sub { color: var(--dim); margin: 0 0 16px; font-size: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0 0 14px; }
-  label { display:block; font-size: 13px; color: var(--dim); margin: 10px 0 4px; }
-  input, textarea, select { width:100%; background:#13151a; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:11px 12px; font:inherit; }
-  textarea { min-height: 70px; resize: vertical; }
-  textarea.code { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; min-height: 260px; }
-  .row { display:flex; gap:8px; flex-wrap: wrap; margin-top: 12px; }
-  button, a.btn { appearance:none; border:0; border-radius:10px; padding:11px 14px; font:600 15px/1 inherit; cursor:pointer; background:#2d323d; color:var(--text); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
-  button.go { background: var(--accent); color:#1b1b1b; }
-  button.small, a.small { padding: 8px 10px; font-size: 13px; }
-  button.danger { background: transparent; color: var(--red); border: 1px solid #5a2d2b; }
-  button:disabled { opacity:.5; }
-  .note { font-size: 13px; color: var(--dim); margin-top: 10px; }
-  .warn { background:#3a2f12; border:1px solid #6b5520; color:#f3dca0; border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom: 14px; }
-  .job { padding: 10px 0; border-top: 1px solid var(--line); }
-  .job:first-of-type { border-top: 0; }
-  .bar { height: 8px; background:#13151a; border-radius: 6px; overflow:hidden; margin-top:6px; }
-  .bar i { display:block; height:100%; background: var(--accent); width:0; transition: width .4s; }
-  .status { font-size: 12px; padding: 2px 8px; border-radius: 20px; background:#2d323d; color:var(--dim); margin-left: 6px; }
-  .status.done { background:#1f3b26; color:#8be09d; } .status.failed { background:#45201e; color:#ff9a92; } .status.running { background:#3a3313; color:var(--accent); }
-  .video { display:grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-  .video:first-of-type { border-top: 0; }
-  .video video, .video img { width:100%; border-radius: 10px; background:#000; aspect-ratio: 9/16; object-fit: cover; }
-  .video h3 { margin: 0 0 6px; font-size: 16px; }
-  .meta { font-size: 13px; color: var(--dim); white-space: pre-wrap; max-height: 7.5em; overflow: hidden; }
-  details summary { cursor: pointer; color: var(--dim); font-size: 14px; }
-  @media (max-width: 480px) { .video { grid-template-columns: 1fr; } .video video { max-height: 70vh; } }
-</style>
+<meta name="theme-color" content="#0d1220">
+<title>Andromeda Shorts Studio</title>
+<link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<main>
-  <h1>Andromeda <span>Shorts</span></h1>
-  <p class="sub">Cartoon history videos for YouTube Shorts and TikTok, from a topic. <span id="ver"></span></p>
-  <div id="warnings"></div>
-
-  <section class="card">
-    <h2>New video</h2>
-    <label for="topic">Topic</label>
-    <input id="topic" placeholder="e.g. Why Rome fell, The Cuban Missile Crisis, How Napoleon lost Russia">
-    <details style="margin-top:10px">
-      <summary>More options</summary>
-      <label for="notes">Notes for the writer (angle, jokes, things to include)</label>
-      <textarea id="notes" placeholder="Optional"></textarea>
-      <label for="voice">Voice</label>
-      <select id="voice"></select>
-    </details>
-    <div class="row">
-      <button class="go" id="make">Write and make</button>
-      <button id="writeOnly">Write the script only</button>
-    </div>
-    <p class="note">Writing the script uses Claude (needs an API key on the device running this). Making the video is free and runs on this device: about 3–6 minutes on a PC, longer on a phone.</p>
-  </section>
-
-  <section class="card" id="editorCard" hidden>
-    <h2>Script</h2>
-    <p class="note" style="margin-top:0">Edit the storyboard if you like (narration, colours, arrows, speech bubbles), then make the video.</p>
-    <textarea class="code" id="editor" spellcheck="false"></textarea>
-    <div class="row"><button class="go" id="makeEdited">Make this video</button><button id="closeEditor">Close</button></div>
-  </section>
-
-  <section class="card">
-    <h2>Examples</h2>
-    <div id="examples" class="row" style="margin-top:0"></div>
-  </section>
-
-  <section class="card" id="jobsCard" hidden>
-    <h2>Working on</h2>
-    <div id="jobs"></div>
-  </section>
-
-  <section class="card">
-    <h2>Videos</h2>
-    <div id="videos"><p class="note">None yet.</p></div>
-  </section>
-</main>
-<script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function api(url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { 'content-type': 'application/json' } });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || r.statusText);
-  return body;
-}
-let status = {};
-async function loadStatus() {
-  status = await api('/api/status');
-  $('ver').textContent = 'Version ' + status.version;
-  $('voice').innerHTML = Object.entries(status.voices).map(([k, v]) => `<option value="${k}" ${k === status.defaultVoice ? 'selected' : ''}>${esc(v)}</option>`).join('');
-  $('examples').innerHTML = status.examples.map((e) => `<button class="small" data-ex="${esc(e.file)}">Make: ${esc(e.title)}</button>`).join('');
-  const w = [];
-  if (!status.ffmpeg) w.push('ffmpeg is not installed on this device, so videos can\'t be made. On a phone (Termux): <code>pkg install ffmpeg</code>. On Windows: <code>winget install ffmpeg</code>. Then restart.');
-  if (!status.claude) w.push('No Anthropic API key, so new topics can\'t be written. Set <code>ANTHROPIC_API_KEY</code> and restart. The examples and your own scripts still work.');
-  $('warnings').innerHTML = w.map((x) => `<div class="warn">${x}</div>`).join('');
-}
-async function start(body) {
-  try { await api('/api/jobs', { method: 'POST', body: JSON.stringify(body) }); refresh(); }
-  catch (e) { alert(e.message); }
-}
-$('make').onclick = () => start({ topic: $('topic').value, notes: $('notes').value, voice: $('voice').value });
-$('writeOnly').onclick = () => start({ topic: $('topic').value, notes: $('notes').value, voice: $('voice').value, writeOnly: true });
-$('examples').onclick = (e) => { const b = e.target.closest('[data-ex]'); if (b) start({ example: b.dataset.ex, voice: undefined }); };
-$('makeEdited').onclick = () => {
-  let sb; try { sb = JSON.parse($('editor').value); } catch (e) { return alert('That isn\'t valid JSON: ' + e.message); }
-  start({ storyboard: sb, voice: $('voice').value }); $('editorCard').hidden = true;
-};
-$('closeEditor').onclick = () => { $('editorCard').hidden = true; };
-async function openScript(id) {
-  const j = await api('/api/jobs/' + id);
-  $('editor').value = JSON.stringify(j.storyboard, null, 2);
-  $('editorCard').hidden = false; $('editorCard').scrollIntoView({ behavior: 'smooth' });
-}
-async function copy(text, btn) {
-  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
-  const old = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = old), 1200);
-}
-let videos = [];
-let lastDone = '';
-async function refresh() {
-  const jobs = await api('/api/jobs');
-  const active = jobs.filter((j) => j.status !== 'done' || Date.now() - j.created < 30 * 60e3).slice(0, 8);
-  $('jobsCard').hidden = !active.length;
-  $('jobs').innerHTML = active.map((j) => `<div class="job"><b>${esc(j.topic || 'Video')}</b><span class="status ${j.status}">${j.status}</span>
-    <div class="note" style="margin-top:4px">${esc(j.detail)}</div>
-    ${j.status === 'running' ? `<div class="bar"><i style="width:${Math.round((j.progress || 0) * 100)}%"></i></div>` : ''}
-    ${j.status === 'written' || j.status === 'done' ? `<div class="row" style="margin-top:8px"><button class="small" data-script="${j.id}">${j.status === 'written' ? 'Open the script' : 'Edit the script and remake'}</button></div>` : ''}
-    ${(j.warnings || []).length ? `<details><summary>${j.warnings.length} note(s)</summary><div class="note">${j.warnings.map(esc).join('<br>')}</div></details>` : ''}</div>`).join('');
-  const doneKey = jobs.filter((j) => j.status === 'done').map((j) => j.id).join();
-  if (doneKey !== lastDone) { lastDone = doneKey; loadVideos(); }
-  setTimeout(refresh, jobs.some((j) => j.status === 'running' || j.status === 'queued') ? 1500 : 5000);
-}
-$('jobs').onclick = (e) => { const b = e.target.closest('[data-script]'); if (b) openScript(b.dataset.script); };
-async function loadVideos() {
-  videos = await api('/api/videos');
-  if (!videos.length) return;
-  $('videos').innerHTML = videos.map((v, i) => {
-    const base = `/files/${encodeURIComponent(v.folder)}/`;
-    return `<div class="video">
-      <video src="${base}video.mp4" poster="${base}thumbnail.png" controls playsinline preload="none"></video>
-      <div><h3>${esc(v.title)}</h3>
-        <div class="meta">${esc(v.description)}</div>
-        <div class="row">
-          <button class="small" data-copy="title" data-i="${i}">Copy title</button>
-          <button class="small" data-copy="description" data-i="${i}">Copy description</button>
-          <button class="small" data-copy="tags" data-i="${i}">Copy tags</button>
-        </div>
-        <div class="row">
-          <a class="btn small" href="${base}video.mp4?download">Video</a>
-          <a class="btn small" href="${base}thumbnail.png?download">Thumbnail</a>
-          <button class="small danger" data-del="${esc(v.folder)}">Delete</button>
-        </div>
-        <p class="note">${v.duration} s</p></div></div>`;
-  }).join('');
-}
-$('videos').onclick = async (e) => {
-  const c = e.target.closest('[data-copy]');
-  if (c) { const v = videos[+c.dataset.i]; return copy(c.dataset.copy === 'tags' ? v.tags.join(', ') : v[c.dataset.copy], c); }
-  const d = e.target.closest('[data-del]');
-  if (d && confirm('Delete this video?')) { await api('/api/videos/' + encodeURIComponent(d.dataset.del), { method: 'DELETE' }); loadVideos(); }
-};
-loadStatus().then(refresh).then(loadVideos);
-</script>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><span class="logo" aria-hidden="true">▶</span><span>Andromeda <b>Shorts</b></span></div>
+    <button class="btn primary wide" data-go="make" type="button">+ New video</button>
+    <ul id="railLinks"></ul>
+    <p class="rail-foot" id="railFoot"></p>
+  </nav>
+  <div class="content">
+    <header class="top">
+      <div class="top-title">
+        <span class="brand-mini" aria-hidden="true">▶</span>
+        <h1 id="pageTitle">Overview</h1>
+      </div>
+      <div class="top-right">
+        <span class="channel" id="channelPill" title="Channel"></span>
+        <span class="health" id="healthPill" role="status"></span>
+        <button class="btn primary small hide-wide" data-go="make" type="button" aria-label="New video">+ New</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" aria-live="polite"></main>
+  </div>
+</div>
+<nav class="bottom" aria-label="Sections">
+  <ul id="bottomLinks"></ul>
+</nav>
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="More sections">
+    <ul id="drawerLinks"></ul>
+    <button class="btn wide" type="button" id="drawerClose">Close</button>
+  </div>
+</div>
+<dialog id="dialog"><form method="dialog" id="dialogForm"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js" type="module"></script>
 </body>
 </html>
