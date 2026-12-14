@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.0.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.0.1 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** from a topic. You type
 "How World War 2 started"; it gives you:

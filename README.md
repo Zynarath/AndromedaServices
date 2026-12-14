@@ -12,7 +12,7 @@ plus Andromeda Shorts, a separate app that makes cartoon history videos:
 | [`Andromeda Services Website/`](Andromeda%20Services%20Website/) | 1.0.2 | The public website for Andromeda game server hosting: supported games, the control panel, FAQ and a launch waitlist. Runs on this PC for now, at <http://localhost:8092>. See its [README](Andromeda%20Services%20Website/README.md). |
 | [`services/`](services/) | 1.4.0 | **Andromeda Services**, the Windows app that starts, stops and updates all three, and `install.exe`'s source. |
 | [`Andromeda App/`](Andromeda%20App/) | 2.1.0 | The Android app: the panel's dashboard and server pages, a Security tab and the Andromeda Services cards, as a native app (no browser). Install [`Andromeda.apk`](Andromeda%20App/Andromeda.apk); see its [README](Andromeda%20App/README.md). |
-| [`Andromeda Shorts/`](Andromeda%20Shorts/) | 1.0.0 | **Andromeda Shorts**, a separate app (not run by Andromeda Services): makes cartoon history videos for YouTube Shorts and TikTok from a topic, with maps, characters, voice-over, captions, thumbnails, title and description. Runs on a phone (Termux), a PC, or GitHub Actions. See its [README](Andromeda%20Shorts/README.md). |
+| [`Andromeda Shorts/`](Andromeda%20Shorts/) | 1.0.1 | **Andromeda Shorts**, a separate app (not run by Andromeda Services): makes cartoon history videos for YouTube Shorts and TikTok from a topic, with maps, characters, voice-over, captions, thumbnails, title and description. Runs on a phone (Termux), a PC, or GitHub Actions. See its [README](Andromeda%20Shorts/README.md). |
 
 ## Install (Windows)
 
