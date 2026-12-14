@@ -1,0 +1,58 @@
+# Andromeda Shorts: make a video from your phone.
+# GitHub → Actions → "Andromeda Shorts: make a video" → Run workflow. Type a topic (needs the
+# ANTHROPIC_API_KEY repository secret) or leave it empty for a storyboard from stories/.
+# When it finishes, download the "short" artifact: video, thumbnails, title and description.
+name: "Andromeda Shorts: make a video"
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (leave empty to use the storyboard below)"
+        required: false
+        default: ""
+      storyboard:
+        description: "Storyboard file in Andromeda Shorts/stories, when there's no topic"
+        required: false
+        default: "ww2-start.json"
+      notes:
+        description: "Notes for the writer (optional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: "Andromeda Shorts"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: npm ci
+      - name: Make the video
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TOPIC: ${{ inputs.topic }}
+          STORYBOARD: ${{ inputs.storyboard }}
+          NOTES: ${{ inputs.notes }}
+          SHORTS_OUTPUT: ${{ github.workspace }}/short
+        run: |
+          if [ -n "$TOPIC" ]; then
+            node src/cli.js "$TOPIC"
+          else
+            node src/cli.js "stories/$(basename "$STORYBOARD")"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short
+          path: short/
+          retention-days: 14

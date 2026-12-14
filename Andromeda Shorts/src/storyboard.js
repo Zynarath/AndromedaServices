@@ -1,0 +1,102 @@
+// The storyboard: everything a video is made from, as JSON. Claude writes one from a topic
+// (writer.js), or you write one by hand (see stories/). This file checks one and fills in
+// what a scene inherits from the scene before it.
+import { knownRegion } from './map.js';
+import { knownCharacter, roster } from './characters.js';
+import { palette } from './palette.js';
+import { partitionLine } from './data/history-shapes.js';
+
+export const NAMED_LINES = { 'poland partition': partitionLine, partition: partitionLine };
+
+const isLonLat = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'number' && Number.isFinite(n));
+const isView = (v) => v && isLonLat(v.center) && typeof v.span === 'number' && v.span > 0.5 && v.span < 400;
+const isColor = (c) => typeof c === 'string' && (/^#[0-9a-f]{6}$/i.test(c) || Object.prototype.hasOwnProperty.call(palette, c.toLowerCase()));
+
+/**
+ * Checks a storyboard. Returns { story, warnings }; throws on problems that stop a video.
+ * Unknown countries, characters and colours are dropped with a warning instead of failing,
+ * so a slightly-off storyboard from the writer still makes a video.
+ */
+export function checkStoryboard(input) {
+  const warnings = [];
+  const story = structuredClone(input);
+  if (!story || typeof story !== 'object') throw new Error('The storyboard is not a JSON object.');
+  if (!Array.isArray(story.scenes) || story.scenes.length === 0) throw new Error('The storyboard has no scenes.');
+  if (story.scenes.length > 40) throw new Error('Too many scenes (40 at most).');
+  story.title = String(story.title || story.topic || 'Untitled').slice(0, 100);
+  story.description = String(story.description || '');
+  story.tags = Array.isArray(story.tags) ? story.tags.map(String).slice(0, 30) : [];
+  story.hashtags = Array.isArray(story.hashtags) ? story.hashtags.map((h) => '#' + String(h).replace(/^#/, '').replace(/\s+/g, '')) : [];
+
+  const cleanColors = (obj, where) => {
+    const out = {};
+    for (const [k, v] of Object.entries(obj || {})) {
+      if (!knownRegion(k)) { warnings.push(`${where}: unknown country or region "${k}" left out`); continue; }
+      if (!isColor(v)) { warnings.push(`${where}: unknown colour "${v}" for ${k}, used "neutral"`); out[k] = 'neutral'; continue; }
+      out[k] = v;
+    }
+    return out;
+  };
+
+  let lastView = null;
+  let lastColors = {};
+  story.scenes.forEach((sc, i) => {
+    const where = `scene ${i + 1}`;
+    if (typeof sc.narration !== 'string' || !sc.narration.trim()) throw new Error(`${where} has no narration.`);
+    sc.narration = sc.narration.trim();
+    if (sc.narration.length > 400) throw new Error(`${where}: narration is too long (400 characters at most).`);
+    if (sc.map === false || sc.background) {
+      sc.map = null;
+    } else {
+      const m = sc.map || {};
+      if (m.view && !isView(m.view)) { warnings.push(`${where}: bad map view, kept the last one`); delete m.view; }
+      if (m.toView && !isView(m.toView)) { warnings.push(`${where}: bad toView left out`); delete m.toView; }
+      m.view = m.view || lastView || { center: [15, 50], span: 40 };
+      // colours carry on from the last map unless `reset` is set
+      m.colors = { ...(m.reset ? {} : lastColors), ...cleanColors(m.colors, where) };
+      m.changes = (Array.isArray(m.changes) ? m.changes : []).map((c) => ({ ...c, colors: cleanColors(c.colors, where) }))
+        .filter((c) => Object.keys(c.colors).length);
+      m.labels = (Array.isArray(m.labels) ? m.labels : []).filter((l) => {
+        if (l.at && !isLonLat(l.at)) { warnings.push(`${where}: label "${l.text}" has a bad position, left out`); return false; }
+        if (!l.at && !(l.region && knownRegion(l.region)) && !knownRegion(l.text)) {
+          warnings.push(`${where}: label "${l.text || l.region}" has no position, left out`); return false;
+        }
+        return true;
+      });
+      m.arrows = (Array.isArray(m.arrows) ? m.arrows : []).filter((a) => {
+        const ok = isLonLat(a.from) && isLonLat(a.to);
+        if (!ok) warnings.push(`${where}: arrow with bad from/to left out`);
+        return ok;
+      });
+      m.lines = (Array.isArray(m.lines) ? m.lines : []).map((l) => (typeof l.points === 'string' ? { ...l, points: NAMED_LINES[l.points.toLowerCase()] } : l))
+        .filter((l) => {
+          const ok = Array.isArray(l.points) && l.points.length >= 2 && l.points.every(isLonLat);
+          if (!ok) warnings.push(`${where}: line with bad points left out`);
+          return ok;
+        });
+      sc.map = m;
+      lastView = m.toView || m.view;
+      lastColors = { ...m.colors };
+      for (const c of m.changes) Object.assign(lastColors, c.colors);
+    }
+    sc.characters = (Array.isArray(sc.characters) ? sc.characters : []).filter((c) => {
+      if (!knownCharacter(c.who)) { warnings.push(`${where}: unknown character "${c.who}" left out`); return false; }
+      return true;
+    }).slice(0, 3).map((c, k, all) => ({
+      ...c,
+      who: String(c.who).toLowerCase(),
+      side: ['left', 'right', 'center'].includes(c.side) ? c.side : (all.length === 1 ? 'center' : k === 0 ? 'left' : 'right'),
+      says: c.says ? String(c.says).slice(0, 90) : undefined,
+    }));
+    if (sc.background && !isColor(sc.background)) sc.background = palette.paper;
+  });
+  return { story, warnings };
+}
+
+/** What the writer (and people writing by hand) may use. */
+export function vocabulary() {
+  return {
+    characters: Object.entries(roster).map(([k, v]) => `${k} (${v.name})`),
+    colors: Object.keys(palette).filter((k) => !['sea', 'seaDeep', 'land', 'border', 'ink', 'paper', 'highlight'].includes(k)),
+  };
+}

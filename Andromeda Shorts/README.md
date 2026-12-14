@@ -1,0 +1,145 @@
+# Andromeda Shorts
+
+Version 1.0.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+
+Makes cartoon history videos for **YouTube Shorts** and **TikTok** from a topic. You type
+"How World War 2 started"; it gives you:
+
+- **The video**: 1080×1920, about a minute, ready to upload
+- **The artwork**: flat-colour maps with historical borders that change colour as the story
+  goes, fat invasion arrows, dashed front lines, map labels, and big-headed cartoon people
+  (Hitler, Stalin, Chamberlain, Churchill, soldiers, kings...) with speech bubbles, blinking
+  and talking
+- **The voice-over**: a natural text-to-speech narrator, plus pops, whooshes and thuds
+- **Captions**: big outlined words that light up yellow as each word is spoken
+- **Thumbnails**: a tall cover (Shorts/TikTok) and a wide 1280×720 one (YouTube)
+- **Title, description, tags and hashtags**, in `upload.txt` to copy and paste
+
+Every animation is tied to a word of the script: an arrow starts moving when the narrator says
+"invades", a country turns grey when they say "Austria".
+
+An example made with it, the start of World War 2: the video, thumbnails and upload text are in
+[`examples/ww2-start/`](examples/ww2-start/), made from [`stories/ww2-start.json`](stories/ww2-start.json).
+
+## How it works
+
+1. **Script** (`src/writer.js`): Claude writes a *storyboard* from your topic: the narration
+   split into scenes, and for each scene the map view, which countries get which colour,
+   arrows, labels, characters and what they say, plus the title, description, tags and
+   thumbnail text. You can read and edit it before the video is made. This is the only step
+   that needs an Anthropic API key (about 5–10 cents a script).
+2. **Voice** (`src/voice.js`): each scene is read by Microsoft Edge's online voices (free, no key),
+   which also say exactly when each word is spoken.
+3. **Timeline** (`src/timeline.js`): scenes, camera moves, colour changes, arrows, bubbles and
+   captions are placed on those word times.
+4. **Pictures** (`src/map.js`, `src/characters.js`, `src/frame.js`): everything is drawn as vector
+   art and rendered with resvg. Each map is drawn once, big, and the camera pans and zooms over
+   it, so a minute of video takes about 3 minutes on a PC.
+5. **Video** (`src/video.js`): ffmpeg turns the frames and the sound into an MP4.
+
+The map uses Natural Earth's modern borders, with 1939 Germany (Pomerania, Silesia, East
+Prussia), 1939 Poland and the 1939 partition line drawn on top (`src/data/history-shapes.js`).
+Other eras use modern borders for now; add shapes to that file for more.
+
+## Use it from your phone, now
+
+### Option 1: GitHub Actions (nothing to install)
+
+1. Once: in the repository on GitHub, **Settings → Secrets and variables → Actions → New
+   repository secret**, name `ANTHROPIC_API_KEY`, with a key from
+   <https://console.anthropic.com/settings/keys>. (Only needed for new topics.)
+2. **Actions → Andromeda Shorts: make a video → Run workflow** (in the GitHub app, or the
+   website in your phone's browser). Type a topic, or leave it empty to make the World War 2
+   example.
+3. After 5–10 minutes, open the finished run and download **short**: a ZIP with the video,
+   thumbnails, `upload.txt` and the storyboard.
+
+### Option 2: on the phone itself (Android, Termux)
+
+1. Install **Termux** from F-Droid (<https://f-droid.org/packages/com.termux/>; the Play Store
+   version is outdated).
+2. In Termux:
+   ```sh
+   pkg update && pkg install nodejs ffmpeg git
+   git clone https://github.com/zynarath/AndromedaServices.git
+   cd "AndromedaServices/Andromeda Shorts"
+   npm install
+   export ANTHROPIC_API_KEY=sk-ant-...   # optional: only for new topics
+   npm start
+   ```
+3. Open <http://localhost:8093> in the phone's browser. Videos are saved in `output/`; to get
+   them into your gallery, run `termux-setup-storage` once and copy them to `~/storage/movies`.
+
+A phone takes longer than a PC (10–20 minutes a video) and gets warm; keep it plugged in.
+
+## Use it on a PC
+
+Install Node.js 20+ and ffmpeg (`winget install ffmpeg` on Windows), then in this folder:
+
+```sh
+npm install
+npm start                          # the web app, at http://localhost:8093
+node src/cli.js stories/ww2-start.json   # or straight from the command line
+node src/cli.js "The fall of Rome"       # writes the script with Claude, then makes it
+node src/cli.js --write "The fall of Rome"   # only writes the script
+```
+
+The web app only answers on this device. To use it from your phone over Wi-Fi, start it with
+`HOST=0.0.0.0` and `SHORTS_PASSWORD=something`.
+
+| Setting (environment variable) | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Lets Claude write scripts from a topic. |
+| `SHORTS_MODEL` | The Claude model for scripts (default `claude-opus-5-5`). |
+| `PORT`, `HOST`, `SHORTS_PASSWORD` | Where the web app listens, and its password. |
+| `SHORTS_OUTPUT` | Where finished videos go (default `output/`). |
+| `FFMPEG` | The full path to ffmpeg, if it isn't on PATH. |
+| `SHORTS_PRESET` | ffmpeg's x264 preset: `veryfast` on a slow phone, `slow` for smaller files. |
+
+## Storyboards
+
+A storyboard is JSON; `stories/ww2-start.json` uses every feature. A scene looks like this:
+
+```json
+{
+  "date": "1 September 1939",
+  "narration": "September 1st, 1939. Germany invades Poland from the west, the north, and the south.",
+  "map": {
+    "view": { "center": [19.5, 52], "span": 15 },
+    "colors": { "Germany": "germany", "Poland": "poland" },
+    "arrows": [{ "from": [13.6, 52.4], "to": [19.4, 52.1], "color": "germany", "on": "west" }],
+    "labels": [{ "text": "Poland", "on": "Poland" }],
+    "changes": [{ "on": "south", "colors": { "Slovakia": "slovakia" } }]
+  },
+  "characters": [{ "who": "hitler", "side": "left", "mood": "angry", "pose": "point", "says": "Mine!", "sayOn": "invades" }]
+}
+```
+
+- `view`: `center` is [longitude, latitude]; `span` is how many degrees of longitude fit across
+  the screen (Europe ≈ 34, one country ≈ 15). `toView` drifts the camera during the scene.
+- `colors` carry on into the next map scenes. Colour names are in `src/palette.js`, or use `#rrggbb`.
+- Places: any country (Natural Earth name, e.g. `Czechia`, `United Kingdom`) or a region from
+  `src/data/history-shapes.js` (`Germany` and `Poland` with 1939 borders, `USSR`,
+  `Czechoslovakia`, `Yugoslavia`, `German-occupied Poland`, ...).
+- `on`: the word that starts the animation (or a number of seconds into the scene).
+- A scene with `"background": "#e6d3ae"` instead of a map shows the characters on a backdrop.
+- People are in `src/characters.js` (`roster`). Moods: neutral, happy, angry, smug, worried, sad,
+  shocked. Poses: idle, point, fist, wave, shrug, cheer, hips.
+- Optional: `title` (big text), `date` (the tag at the top), `thumbnail: { text, scene }`,
+  `voice`, `rate` (`+10%`), `music` (a file you put in `assets/music/`, played quietly).
+
+## Coming next
+
+The plan is to make and upload several videos a day, to several accounts, by itself:
+
+- [ ] Upload to YouTube (YouTube Data API, one sign-in per channel) and TikTok (Content
+      Posting API, needs an approved developer app)
+- [ ] A queue of topics per channel and a daily schedule (GitHub Actions on a timer, or the PC)
+- [ ] More historical borders (Rome, Napoleon, World War 1, the Cold War) and more characters
+- [ ] Background music and more sound effects
+- [ ] Other subjects besides history
+
+## Credits
+
+Fonts: Luckiest Guy (Apache 2.0) and Lilita One (SIL OFL), in `assets/fonts` with their licences.
+Map data: Natural Earth via world-atlas (public domain).

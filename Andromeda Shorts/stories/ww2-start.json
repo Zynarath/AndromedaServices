@@ -1,0 +1,469 @@
+{
+  "topic": "How World War 2 started",
+  "title": "How World War 2 Actually Started",
+  "description": "From the Treaty of Versailles to the invasion of Poland: how Europe slid into the deadliest war in history, in about a minute.\n\nFollow for part 2: the Phoney War.",
+  "tags": [
+    "world war 2",
+    "ww2",
+    "history",
+    "hitler",
+    "invasion of poland",
+    "1939",
+    "history shorts",
+    "animated history",
+    "munich agreement",
+    "molotov ribbentrop pact"
+  ],
+  "hashtags": [
+    "history",
+    "ww2",
+    "worldwar2",
+    "historyshorts",
+    "animation"
+  ],
+  "voice": "en-US-AndrewNeural",
+  "rate": "+10%",
+  "thumbnail": {
+    "text": "How WW2 started",
+    "scene": 9,
+    "characters": [
+      {
+        "who": "hitler",
+        "mood": "angry",
+        "pose": "point"
+      },
+      {
+        "who": "polish soldier",
+        "mood": "shocked",
+        "pose": "shrug"
+      }
+    ]
+  },
+  "sources": [
+    "Treaty of Versailles, 28 June 1919",
+    "Anschluss, 12 March 1938; Munich Agreement, 30 September 1938",
+    "German occupation of Bohemia and Moravia, 15 March 1939",
+    "Anglo-French guarantee to Poland, 31 March 1939",
+    "Molotov-Ribbentrop Pact and secret protocol, 23 August 1939",
+    "Invasion of Poland, 1 September 1939; British and French declarations of war, 3 September 1939",
+    "Soviet invasion of Poland, 17 September 1939; last Polish forces surrender, 6 October 1939"
+  ],
+  "scenes": [
+    {
+      "narration": "How did the deadliest war in history start? Here's the short version.",
+      "title": "How World War 2 started",
+      "map": {
+        "view": {
+          "center": [
+            14,
+            50.5
+          ],
+          "span": 34
+        },
+        "colors": {
+          "Germany": "germany",
+          "Poland": "poland",
+          "USSR": "ussr",
+          "France": "france",
+          "United Kingdom": "uk",
+          "Italy": "italy",
+          "Czechoslovakia": "czech",
+          "Austria": "austria"
+        }
+      }
+    },
+    {
+      "date": "1919",
+      "narration": "Germany just lost World War One, and the Treaty of Versailles takes its land, its army, and its pride.",
+      "map": {
+        "view": {
+          "center": [
+            13.5,
+            48.6
+          ],
+          "span": 17
+        },
+        "labels": [
+          {
+            "text": "Germany",
+            "on": "Germany"
+          }
+        ]
+      },
+      "characters": [
+        {
+          "who": "german soldier",
+          "side": "center",
+          "mood": "sad",
+          "pose": "shrug",
+          "says": "This is SO unfair.",
+          "sayOn": "pride"
+        }
+      ]
+    },
+    {
+      "date": "1933",
+      "narration": "Then the Depression hits, and Adolf Hitler takes power, promising to rip up the treaty.",
+      "background": "#e6d3ae",
+      "characters": [
+        {
+          "who": "hitler",
+          "side": "center",
+          "mood": "angry",
+          "pose": "fist",
+          "says": "The treaty is OVER!",
+          "sayOn": "rip"
+        }
+      ]
+    },
+    {
+      "date": "1938",
+      "narration": "He rebuilds the army and starts grabbing land. First Austria. Then the Sudetenland, part of Czechoslovakia.",
+      "map": {
+        "view": {
+          "center": [
+            14.5,
+            49.6
+          ],
+          "span": 12
+        },
+        "changes": [
+          {
+            "on": "Austria",
+            "colors": {
+              "Austria": "germany"
+            }
+          }
+        ],
+        "labels": [
+          {
+            "text": "Austria",
+            "at": [
+              14.6,
+              47.6
+            ],
+            "on": "Austria"
+          },
+          {
+            "text": "Sudetenland",
+            "at": [
+              14.3,
+              50.55
+            ],
+            "on": "Sudetenland",
+            "size": 0.8
+          }
+        ],
+        "arrows": [
+          {
+            "from": [
+              11.8,
+              51.2
+            ],
+            "to": [
+              14.2,
+              50.2
+            ],
+            "color": "germany",
+            "on": "Sudetenland"
+          }
+        ]
+      }
+    },
+    {
+      "date": "Munich, Sept 1938",
+      "narration": "Britain and France, terrified of another war, let him have it.",
+      "background": "#cfdde8",
+      "characters": [
+        {
+          "who": "chamberlain",
+          "side": "left",
+          "mood": "happy",
+          "pose": "idle",
+          "holding": "paper",
+          "says": "Peace for our time!",
+          "sayOn": "have"
+        },
+        {
+          "who": "hitler",
+          "side": "right",
+          "mood": "smug",
+          "pose": "hips"
+        }
+      ]
+    },
+    {
+      "date": "March 1939",
+      "narration": "Then Germany swallows the rest of Czechoslovakia. Poland is clearly next.",
+      "map": {
+        "view": {
+          "center": [
+            16.5,
+            50.5
+          ],
+          "span": 15
+        },
+        "toView": {
+          "center": [
+            19.5,
+            52
+          ],
+          "span": 14
+        },
+        "changes": [
+          {
+            "on": "swallows",
+            "colors": {
+              "Czechia": "germany",
+              "Slovakia": "slovakia"
+            }
+          }
+        ],
+        "labels": [
+          {
+            "text": "Poland",
+            "on": "Poland"
+          }
+        ]
+      }
+    },
+    {
+      "narration": "Britain and France finally draw a line: touch Poland, and it's war.",
+      "map": {
+        "view": {
+          "center": [
+            9,
+            51.5
+          ],
+          "span": 30
+        },
+        "labels": [
+          {
+            "text": "Britain",
+            "region": "United Kingdom",
+            "on": "Britain"
+          },
+          {
+            "text": "France",
+            "on": "France"
+          },
+          {
+            "text": "Poland",
+            "on": "touch"
+          }
+        ]
+      }
+    },
+    {
+      "date": "August 1939",
+      "narration": "Then, a shock: Hitler teams up with his sworn enemy, Stalin. In secret, they agree to split Poland.",
+      "background": "#ebc9bd",
+      "characters": [
+        {
+          "who": "hitler",
+          "side": "left",
+          "mood": "smug",
+          "pose": "point",
+          "says": "Half for me...",
+          "sayOn": "secret"
+        },
+        {
+          "who": "stalin",
+          "side": "right",
+          "mood": "smug",
+          "pose": "idle",
+          "on": "Stalin",
+          "says": "...half for me.",
+          "sayOn": "split"
+        }
+      ]
+    },
+    {
+      "narration": "Right down the middle.",
+      "map": {
+        "view": {
+          "center": [
+            21.5,
+            52
+          ],
+          "span": 14
+        },
+        "lines": [
+          {
+            "points": "poland partition",
+            "on": "Right",
+            "duration": 1.2
+          }
+        ]
+      }
+    },
+    {
+      "date": "1 September 1939",
+      "narration": "September 1st, 1939. Germany invades Poland from the west, the north, and the south.",
+      "map": {
+        "view": {
+          "center": [
+            19.5,
+            52
+          ],
+          "span": 15
+        },
+        "arrows": [
+          {
+            "from": [
+              13.6,
+              52.4
+            ],
+            "to": [
+              19.4,
+              52.1
+            ],
+            "color": "germany",
+            "on": "west"
+          },
+          {
+            "from": [
+              20.6,
+              54.4
+            ],
+            "to": [
+              20.9,
+              52.7
+            ],
+            "color": "germany",
+            "on": "north",
+            "bend": -0.15
+          },
+          {
+            "from": [
+              19.6,
+              48.9
+            ],
+            "to": [
+              20.4,
+              50.6
+            ],
+            "color": "germany",
+            "on": "south"
+          }
+        ]
+      }
+    },
+    {
+      "date": "3 September 1939",
+      "narration": "Two days later, Britain and France declare war on Germany.",
+      "map": {
+        "view": {
+          "center": [
+            7,
+            46.8
+          ],
+          "span": 28
+        },
+        "labels": [
+          {
+            "text": "War!",
+            "at": [
+              10.3,
+              51.3
+            ],
+            "on": "war",
+            "size": 1.4
+          }
+        ]
+      },
+      "characters": [
+        {
+          "who": "chamberlain",
+          "side": "center",
+          "mood": "angry",
+          "pose": "fist",
+          "says": "This country is at war with Germany.",
+          "sayOn": "declare"
+        }
+      ]
+    },
+    {
+      "date": "17 September 1939",
+      "narration": "But they barely help, and on September 17th, the Soviets invade from the east.",
+      "map": {
+        "view": {
+          "center": [
+            22.5,
+            52
+          ],
+          "span": 15
+        },
+        "arrows": [
+          {
+            "from": [
+              29.5,
+              54
+            ],
+            "to": [
+              25.3,
+              53.3
+            ],
+            "color": "ussr",
+            "on": "invade"
+          },
+          {
+            "from": [
+              29.5,
+              50.3
+            ],
+            "to": [
+              25.2,
+              50.9
+            ],
+            "color": "ussr",
+            "on": "east",
+            "bend": -0.15
+          }
+        ]
+      }
+    },
+    {
+      "date": "October 1939",
+      "narration": "Poland is crushed in about five weeks, and carved in two.",
+      "map": {
+        "view": {
+          "center": [
+            21.5,
+            52
+          ],
+          "span": 15
+        },
+        "lines": [
+          {
+            "points": "poland partition",
+            "on": 0,
+            "duration": 0.6
+          }
+        ],
+        "changes": [
+          {
+            "on": "carved",
+            "colors": {
+              "German-occupied Poland": "germany",
+              "Soviet-occupied Poland": "ussr"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "narration": "And just like that, World War Two has begun. Follow for part two.",
+      "title": "World War 2 has begun",
+      "map": {
+        "view": {
+          "center": [
+            14,
+            50.5
+          ],
+          "span": 36
+        }
+      }
+    }
+  ]
+}
