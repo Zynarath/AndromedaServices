@@ -42,8 +42,7 @@ async function savePng(rgba, w, h, file) {
 }
 
 /**
- * Thumbnails: a tall one (cover for Shorts/TikTok) and a wide 1280x720 one, from the
- * storyboard's thumbnail scene with the animations finished and big text on top.
+ * The thumbnail (the cover for Shorts and TikTok, 1080x1920), from the storyboard's thumbnail scene with the animations finished and big text on top.
  */
 export async function renderThumbnails(story, timeline, dir) {
   const th = story.thumbnail || {};
@@ -57,21 +56,20 @@ export async function renderThumbnails(story, timeline, dir) {
   const t = sc.end - 0.05;
   const text = String(th.text || story.title).toUpperCase();
   const out = {};
-  for (const [name, w, h] of [['thumbnail.png', W, H], ['thumbnail-wide.png', 1280, 720]]) {
+  {
+    const w = W, h = H, name = 'thumbnail.png';
     const fr = new FrameRenderer(timeline, w, h);
-    const wide = w > h;
-    const size = wide ? 112 : 150;
-    const lines = wrap(text, fonts.display, size, wide ? w * 0.62 : w - 100).slice(0, 3);
-    const ty = wide ? 70 + lines.length * size * 0.5 : 560;
-    const tx = wide ? w * 0.36 : w / 2;
+    const size = 150;
+    const lines = wrap(text, fonts.display, size, w - 100).slice(0, 3);
+    const ty = 560, tx = w / 2;
     const fills = lines.map((_, i) => (i === lines.length - 1 ? palette.highlight : '#ffffff'));
     // people from `thumbnail.characters`, big, along the bottom
     let people = '';
     (th.characters || []).slice(0, 2).forEach((c, i, all) => {
-      const scale = wide ? 0.6 : 0.95;
-      const x = wide ? w - 150 - i * 330 : (all.length === 1 ? w - 280 : (i === 0 ? 270 : w - 270));
-      const y = wide ? h + 90 : h - 150;
-      const flip = c.flip ?? (wide ? i === 0 : i === 1 || all.length === 1);
+      const scale = 0.95;
+      const x = all.length === 1 ? w - 280 : (i === 0 ? 270 : w - 270);
+      const y = h - 150;
+      const flip = c.flip ?? (i === 1 || all.length === 1);
       people += `<g transform="translate(${x},${y}) scale(${flip ? -scale : scale},${scale})">${drawCharacter(c.who, { mood: c.mood, pose: c.pose, look: 1, holding: c.holding })}</g>`;
     });
     const extra = people + `<g transform="rotate(-3 ${tx} ${ty})">` + outlinedText(lines, { size, x: tx, y: ty, fills, strokeWidth: size * 0.22, lineHeight: 1.0 }) + '</g>';

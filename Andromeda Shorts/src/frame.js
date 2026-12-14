@@ -10,10 +10,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
-/** Where things go, for a frame size. Tall (9:16) for the video, wide for a YouTube thumbnail. */
+/** Where things go in a 1080x1920 (9:16) phone frame. */
 export function layout(W, H) {
-  if (W > H) return { W, H, wide: true, feetY: H + 60, charScale: 0.62, charX: { left: 190, right: W - 190, center: W - 260 }, capY: H - 120, capYChars: H - 120, dateY: 70, titleY: H * 0.42, bubbleMax: 380 };
-  return { W, H, wide: false, feetY: 1610, charScale: 0.9, charX: { left: 285, right: W - 285, center: W / 2 }, capY: 1250, capYChars: 600, dateY: 255, titleY: 820, bubbleMax: 450 };
+  return { W, H, feetY: 1610, charScale: 0.9, charX: { left: 285, right: W - 285, center: W / 2 }, capY: 1250, capYChars: 600, dateY: 255, titleY: 820, bubbleMax: 450 };
 }
 
 export class FrameRenderer {
@@ -29,13 +28,10 @@ export class FrameRenderer {
       // only keep the rasters of this scene and the one before (memory on phones)
       for (const k of this.cache.keys()) if (+k.split('|')[0] < sc.index - 1) this.cache.delete(k);
       const cams = [sc.camView, sc.camTo, ...(sc.camFrom ? [sc.camFrom] : [])];
-      // wide frames see more of the map than tall ones; widen the cameras to match
-      this.cache.set(key, makeMapRaster(cams.map((c) => this.adapt(c)), state.resolved, this.W, this.H));
+      this.cache.set(key, makeMapRaster(cams, state.resolved, this.W, this.H));
     }
     return this.cache.get(key);
   }
-
-  adapt(cam) { return this.L.wide ? { center: cam.center, span: cam.span * 1.7 } : cam; }
 
   sceneAt(t) {
     const s = this.tl.scenes;
@@ -49,7 +45,7 @@ export class FrameRenderer {
     const { W, H } = this;
     let ct = null;
     if (sc.src.map) {
-      const cam = this.adapt(cameraAt(sc, t));
+      const cam = cameraAt(sc, t);
       ct = cameraTransform(cam, W, H);
       const [a, b, k] = colorStateAt(sc, t);
       const ra = this.raster(sc, sc.colorStates[a]);
@@ -73,7 +69,7 @@ export class FrameRenderer {
       for (const l of sc.lines) s += renderLine(l.points, ct, clamp01((t - l.at) / l.dur), { stroke: named(l.color, palette.ink), dashed: l.dashed !== false });
       for (const a of sc.arrows) {
         const p = clamp01((t - a.at) / a.dur);
-        s += renderArrow(project(a.from, ct), project(a.to, ct), easeOut(p), { fill: lighter(named(a.color, palette.germany), 0.05), width: L.wide ? 34 : 46, bend: a.bend ?? 0.18 });
+        s += renderArrow(project(a.from, ct), project(a.to, ct), easeOut(p), { fill: lighter(named(a.color, palette.germany), 0.05), width: 46, bend: a.bend ?? 0.18 });
       }
       for (const l of sc.labels) {
         const p = clamp01((t - l.showAt) / 0.3);
@@ -81,7 +77,7 @@ export class FrameRenderer {
         const pos = Array.isArray(l.at) ? l.at : regionCentre(l.region || l.text);
         if (!pos) continue;
         const xy = project(pos, ct);
-        s += renderLabel(l.text || l.region, xy, { size: (l.size || 1) * (L.wide ? 34 : 46), opacity: p, scale: easeOutBack(p) });
+        s += renderLabel(l.text || l.region, xy, { size: (l.size || 1) * 46, opacity: p, scale: easeOutBack(p) });
       }
     }
     if (sc.title) s += title(sc, t, L);
@@ -98,7 +94,7 @@ export class FrameRenderer {
     const ch = this.tl.captions.find((c) => t >= c.start && t < c.end);
     if (!ch) return '';
     const y = sc.characters.length ? L.capYChars : (sc.title ? L.capY + 80 : L.capY);
-    let size = L.wide ? 64 : 92;
+    let size = 92;
     const words = ch.words.map((w) => w.text.toUpperCase().replace(/[,;:]$/, ''));
     const line = words.join(' ');
     while (measure(line, fonts.display, size) > L.W - 90 && size > 40) size -= 4;
@@ -124,7 +120,7 @@ export class FrameRenderer {
 function backdrop(sc, t, L) {
   // slowly turning sun-rays behind the characters
   const c = named(sc.src.background, palette.paper);
-  const cx = L.W / 2, cy = L.wide ? L.H * 0.6 : 1150;
+  const cx = L.W / 2, cy = 1150;
   const R = Math.hypot(L.W, L.H);
   const rot = (t - sc.start) * 6;
   let s = `<g transform="translate(${cx},${cy}) rotate(${rot.toFixed(2)})" fill="${lighter(c, 0.18)}">`;
@@ -133,13 +129,13 @@ function backdrop(sc, t, L) {
     s += `<path d="M0,0 L${(Math.cos(a0) * R).toFixed(0)},${(Math.sin(a0) * R).toFixed(0)} L${(Math.cos(a1) * R).toFixed(0)},${(Math.sin(a1) * R).toFixed(0)} Z"/>`;
   }
   s += '</g>';
-  if (!L.wide) s += `<path d="M0,${L.feetY - 30} Q${L.W / 2},${L.feetY - 70} ${L.W},${L.feetY - 30} L${L.W},${L.H} L0,${L.H} Z" fill="${darker(c, 0.12)}"/>`;
+  s += `<path d="M0,${L.feetY - 30} Q${L.W / 2},${L.feetY - 70} ${L.W},${L.feetY - 30} L${L.W},${L.H} L0,${L.H} Z" fill="${darker(c, 0.12)}"/>`;
   return s;
 }
 
 function title(sc, t, L) {
   const p = clamp01((t - sc.title.at) / 0.45);
-  const size = L.wide ? 96 : 128;
+  const size = 128;
   const lines = wrap(String(sc.title.text).toUpperCase(), fonts.display, size, L.W - 120);
   const sc2 = easeOutBack(p);
   return `<rect width="${L.W}" height="${L.H}" fill="#000" fill-opacity="${(0.22 * p).toFixed(3)}"/>` +
@@ -166,14 +162,14 @@ function character(c, sc, t, L) {
 function bubble(c, sc, t, L) {
   if (!c.says || c.bubbleAt == null || t < c.bubbleAt || t < c.at) return '';
   const p = clamp01((t - c.bubbleAt) / 0.25);
-  const size = L.wide ? 38 : 52;
+  const size = 52;
   const lines = wrap(c.says, fonts.label, size, L.bubbleMax);
   const w = Math.max(...lines.map((l) => measure(l, fonts.label, size))) + 64;
   const h = lines.length * size * 1.12 + 44;
   const cx0 = L.charX[c.side] ?? L.W / 2;
   const headTop = L.feetY - 640 * L.charScale * (c.scale || 1);
   const bx = Math.max(30 + w / 2, Math.min(L.W - 30 - w / 2, cx0 + (c.side === 'left' ? 60 : c.side === 'right' ? -60 : 0)));
-  const by = (L.wide ? Math.max(20 + h / 2, headTop - 20 - h / 2) : headTop - 40 - h / 2);
+  const by = headTop - 40 - h / 2;
   const tipX = cx0 + (c.side === 'left' ? 40 : c.side === 'right' ? -40 : 0), tipY = headTop + 10;
   const sc2 = easeOutBack(p);
   const baseX = Math.max(bx - w / 2 + 40, Math.min(bx + w / 2 - 80, tipX - 20));
@@ -187,7 +183,7 @@ function bubble(c, sc, t, L) {
 
 function dateTag(sc, t, L) {
   const p = sc.dateChanged ? clamp01((t - sc.start) / 0.4) : 1;
-  const size = L.wide ? 40 : 58;
+  const size = 58;
   const txt = String(sc.src.date).toUpperCase();
   const w = measure(txt, fonts.label, size) + 70, h = size * 1.45;
   const y = L.dateY - (1 - easeOutBack(p)) * 200;

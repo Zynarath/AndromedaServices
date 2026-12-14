@@ -1,6 +1,6 @@
 {
   "name": "andromeda-shorts",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Makes cartoon history YouTube Shorts and TikToks from a topic: script, maps, characters, voice-over, captions, thumbnail, title and description",
   "main": "src/server.js",
   "type": "module",

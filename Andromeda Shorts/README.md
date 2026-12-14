@@ -1,8 +1,8 @@
 # Andromeda Shorts
 
-Version 1.0.1 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.0.2 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
-Makes cartoon history videos for **YouTube Shorts** and **TikTok** from a topic. You type
+Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
 
 - **The video**: 1080×1920, about a minute, ready to upload
@@ -12,13 +12,13 @@ Makes cartoon history videos for **YouTube Shorts** and **TikTok** from a topic.
   and talking
 - **The voice-over**: a natural text-to-speech narrator, plus pops, whooshes and thuds
 - **Captions**: big outlined words that light up yellow as each word is spoken
-- **Thumbnails**: a tall cover (Shorts/TikTok) and a wide 1280×720 one (YouTube)
+- **A thumbnail**: the 1080×1920 cover for Shorts and TikTok
 - **Title, description, tags and hashtags**, in `upload.txt` to copy and paste
 
 Every animation is tied to a word of the script: an arrow starts moving when the narrator says
 "invades", a country turns grey when they say "Austria".
 
-An example made with it, the start of World War 2: the video, thumbnails and upload text are in
+An example made with it, the start of World War 2: the video, thumbnail and upload text are in
 [`examples/ww2-start/`](examples/ww2-start/), made from [`stories/ww2-start.json`](stories/ww2-start.json).
 
 ## How it works
@@ -52,7 +52,7 @@ Other eras use modern borders for now; add shapes to that file for more.
    website in your phone's browser). Type a topic, or leave it empty to make the World War 2
    example.
 3. After 5–10 minutes, open the finished run and download **short**: a ZIP with the video,
-   thumbnails, `upload.txt` and the storyboard.
+   thumbnail, `upload.txt` and the storyboard.
 
 ### Option 2: on the phone itself (Android, Termux)
 

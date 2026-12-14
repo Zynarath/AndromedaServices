@@ -1,5 +1,5 @@
 // From a storyboard to a finished video folder:
-//   video.mp4, thumbnail.png, thumbnail-wide.png, voiceover.wav, upload.json, upload.txt,
+//   video.mp4, thumbnail.png, voiceover.wav, upload.json, upload.txt,
 //   storyboard.json
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,7 +63,7 @@ export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30 } =
     onProgress: ({ frame, frames, eta }) => onStep({ step: 'video', detail: `Frame ${frame}/${frames}${eta != null ? `, about ${Math.ceil(eta)} s left` : ''}`, progress: frame / frames }),
   });
 
-  onStep({ step: 'thumbnail', detail: 'Making the thumbnails', progress: 0 });
+  onStep({ step: 'thumbnail', detail: 'Making the thumbnail', progress: 0 });
   await renderThumbnails(story, timeline, dir);
 
   const upload = {
@@ -72,7 +72,7 @@ export async function makeVideo(input, { outDir, onStep = () => {}, fps = 30 } =
     tags: story.tags,
     hashtags: story.hashtags,
     duration: Math.round(timeline.duration * 10) / 10,
-    files: { video: 'video.mp4', thumbnail: 'thumbnail.png', thumbnailWide: 'thumbnail-wide.png' },
+    files: { video: 'video.mp4', thumbnail: 'thumbnail.png' },
     sources: story.sources || [],
     warnings,
   };

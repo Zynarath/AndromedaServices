@@ -1,7 +1,7 @@
 # Andromeda Shorts: make a video from your phone.
 # GitHub → Actions → "Andromeda Shorts: make a video" → Run workflow. Type a topic (needs the
 # ANTHROPIC_API_KEY repository secret) or leave it empty for a storyboard from stories/.
-# When it finishes, download the "short" artifact: video, thumbnails, title and description.
+# When it finishes, download the "short" artifact: video, thumbnail, title and description.
 name: "Andromeda Shorts: make a video"
 
 on:

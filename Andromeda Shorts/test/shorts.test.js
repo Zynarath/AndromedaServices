@@ -108,11 +108,11 @@ test('timeline: animations follow the words, camera glides, colours fade', () =>
   assert.ok(tl.captions.length > 20);
 });
 
-test('frames render (tall and wide)', () => {
+test('frames render', () => {
   const s = JSON.parse(fs.readFileSync(path.join(root, 'stories', 'ww2-start.json'), 'utf8'));
   const { story } = checkStoryboard(s);
   const tl = buildTimeline(story, fakeVoice(story));
-  for (const [W, H] of [[1080, 1920], [1280, 720]]) {
+  for (const [W, H] of [[1080, 1920]]) {
     const fr = new FrameRenderer(tl, W, H);
     for (const i of [0, 2, 9]) {
       const sc = tl.scenes[i];
