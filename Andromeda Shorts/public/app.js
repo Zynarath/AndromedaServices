@@ -26,12 +26,14 @@ const ICONS = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   make: '<path d="M12 5v14M5 12h14"/>',
+  characters: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a7 7 0 0 0-4-6.3"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'topics', label: 'Ideas & Topics', short: 'Topics' },
+  { id: 'characters', label: 'Characters' },
   { id: 'queue', label: 'Production Queue', short: 'Queue' },
   { id: 'review', label: 'Review & Approval', short: 'Review' },
   { id: 'schedule', label: 'Schedule' },
@@ -115,7 +117,7 @@ function drawShell(active) {
   document.querySelectorAll('.nav-link[data-section]').forEach((a) => {
     if (a.dataset.section === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (['schedule', 'published', 'analytics', 'settings', 'make'].includes(active)) $('#moreBtn')?.setAttribute('aria-current', 'page');
+  if (['characters', 'schedule', 'published', 'analytics', 'settings', 'make'].includes(active)) $('#moreBtn')?.setAttribute('aria-current', 'page');
   $('#moreBtn').onclick = () => { $('#drawer').hidden = false; $('#drawer a')?.focus(); };
   $('#channelPill').textContent = status.channel?.name ? `Channel: ${status.channel.name}` : '';
   const h = $('#healthPill');
@@ -230,7 +232,8 @@ VIEWS.overview = async (_, current) => {
 
 VIEWS.make = async ([jobId]) => {
   const ch = status.channel || {};
-  const voiceOptions = Object.entries(status.voices).map(([k, v]) => `<option value="${k}" ${k === (ch.voice || status.defaultVoice) ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const voiceOptions = `<option value="">The script's narrator (${esc(ch.host ? ch.host[0].toUpperCase() + ch.host.slice(1) : 'its own voice')})</option>`
+    + Object.entries(status.voices).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   main.innerHTML = `<div class="stack" style="max-width:820px">
     ${!status.claude ? '<div class="notice">No Anthropic API key, so new topics can\'t be scripted. The example scripts and your own scripts below still work.</div>' : ''}
     <section class="card" aria-labelledby="newH">
@@ -240,7 +243,7 @@ VIEWS.make = async ([jobId]) => {
       <div id="dupWarn"></div>
       <label for="notes">Notes for the writer (angle, jokes, things to include)</label>
       <textarea id="notes" placeholder="Optional"></textarea>
-      <label for="voice">Voice</label>
+      <label for="voice">Narrator voice (characters always keep their own)</label>
       <select id="voice">${voiceOptions}</select>
       <div class="row" style="margin-top:14px">
         <button class="btn primary" id="make" type="button">Write and make</button>
@@ -258,9 +261,13 @@ VIEWS.make = async ([jobId]) => {
       <label for="editor" class="sr">Storyboard JSON</label>
       <textarea class="code" id="editor" spellcheck="false" placeholder="{ &quot;title&quot;: …, &quot;scenes&quot;: [ … ] }"></textarea>
       <div class="row" style="margin-top:10px"><button class="btn primary" id="makeEdited" type="button">Make this video</button></div>
-    </section></div>`;
+    </section>
+    <section class="card" aria-labelledby="beatH"><h2 id="beatH">Dialogue editor</h2>
+      <p class="small muted">Who says what in each scene: speaker, delivery, pauses, camera, sources, and whether a line is dramatized. Changes here update the script above.</p>
+      <div id="beats"></div></section></div>`;
+  beatEditor($('#editor'), $('#beats'));
   if (jobId) {
-    try { const j = await api('/api/jobs/' + enc(jobId)); if (j.storyboard) { $('#editor').value = JSON.stringify(j.storyboard, null, 2); $('#editor').focus(); } } catch (e) { toast(e.message); }
+    try { const j = await api('/api/jobs/' + enc(jobId)); if (j.storyboard) { $('#editor').value = JSON.stringify(j.storyboard, null, 2); $('#editor').dispatchEvent(new Event('change')); $('#editor').focus(); } } catch (e) { toast(e.message); }
   }
   const start = async (body) => {
     try { await api('/api/jobs', { method: 'POST', body }); toast('Added to the production queue'); location.hash = 'queue'; } catch (e) { toast(e.message); }
@@ -507,11 +514,14 @@ async function reviewDetail(folder) {
       <section class="card" aria-labelledby="thH"><h2 id="thH">Thumbnail</h2>
         <img src="${pkg.files.thumbnail}" alt="Thumbnail for ${esc(u.title)}" style="width:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;margin-top:10px;border:1px solid var(--line)"></section>
       <section class="card" aria-labelledby="scH"><div class="card-head"><h2 id="scH">Script · ${(sb.scenes || []).length} scenes</h2>
-        <button class="btn small" type="button" id="copyScript">Copy narration</button></div>
-        <ol class="scenes">${(sb.scenes || []).map((s) => `<li>${s.date ? `<span class="faint small">${esc(s.date)} · </span>` : ''}${esc(s.narration)}${s.characters?.some((c) => c.says) ? `<div class="small muted">${s.characters.filter((c) => c.says).map((c) => `${esc(c.who)}: “${esc(c.says)}”`).join(' · ')}</div>` : ''}</li>`).join('')}</ol></section>
+        <button class="btn small" type="button" id="copyScript">Copy the script</button></div>
+        <ol class="scenes">${(sb.scenes || []).map((s) => `<li>${s.date ? `<span class="faint small">${esc(s.date)} · </span>` : ''}${Array.isArray(s.beats) && s.beats.length ? scriptBeats(s.beats, sb) : esc(s.narration)}${s.characters?.some((c) => c.says) ? `<div class="small muted">${s.characters.filter((c) => c.says).map((c) => `${esc(c.who)}: “${esc(c.says)}”`).join(' · ')}</div>` : ''}</li>`).join('')}</ol>
+        ${sb.cast ? `<p class="small muted" style="margin-bottom:0">Cast: ${Object.values(sb.cast).map((c) => `<a href="#characters/${enc(c.id)}">${esc(c.name)}</a> v${c.version}`).join(', ')}</p>` : ''}</section>
       <section class="card" aria-labelledby="srcH"><h2 id="srcH">Sources</h2>
+        ${sb.research?.sources?.length ? `<p class="small muted" style="margin:8px 0 4px">${esc(sb.research.summary || '')}</p><ul class="small" style="padding-left:18px;margin:4px 0 0">${sb.research.sources.map((x) => `<li><b>${esc(x.id)}</b> <a href="${esc(/^https?:/.test(x.url) ? x.url : '#')}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.url)}</a></li>`).join('')}</ul>
+          ${sb.research.facts?.length ? `<details style="margin-top:8px"><summary class="small">${sb.research.facts.length} researched facts</summary><ul class="small" style="padding-left:18px">${sb.research.facts.map((f) => `<li><b>${esc(f.id)}</b> ${esc(f.claim)} <span class="faint">(${esc(f.kind)}; ${esc((f.sourceIds || []).join(', '))})</span></li>`).join('')}</ul></details>` : ''}` : ''}
         ${(u.sources?.length ? u.sources : sb.sources || []).length ? `<ul class="small" style="padding-left:18px;margin:8px 0 0">${(u.sources?.length ? u.sources : sb.sources).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`
-          : '<p class="muted small">No sources were attached. Check the facts yourself before approving.</p>'}</section>
+          : sb.research?.sources?.length ? '' : '<p class="muted small">No sources were attached. Check the facts yourself before approving.</p>'}</section>
     </div>
     <div class="stack">
       ${banner}
@@ -549,6 +559,7 @@ async function reviewDetail(folder) {
           <button class="btn ghost" type="button" data-act="defer">Defer</button></div>
         <details style="margin-top:12px"><summary>Regenerate</summary>
           <p class="small muted">Makes a new video in the production queue; this one stays here, marked “changes requested”.</p>
+          <label class="check"><input type="checkbox" id="refreshCast"> Use the latest version of each character (otherwise the remake looks and sounds like this video)</label>
           <div class="row"><button class="btn small" type="button" id="remake">Remake from this script</button>
             <a class="btn small" href="#" id="editRemake">Edit the script and remake</a>
             <button class="btn small" type="button" id="rewrite" ${status.claude ? '' : 'disabled title="Needs ANTHROPIC_API_KEY"'}>New script from Claude</button></div>
@@ -586,7 +597,7 @@ async function reviewDetail(folder) {
     } catch (err) { toast(err.message); }
   };
   form.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy === 'tags' ? (u.tags || []).join(', ') : u[b.dataset.copy], b)));
-  $('#copyScript').onclick = (e) => copy((sb.scenes || []).map((s) => s.narration).join('\n'), e.target);
+  $('#copyScript').onclick = (e) => copy((sb.scenes || []).map((s) => (Array.isArray(s.beats) ? s.beats.filter((b) => b.text).map((b) => `${b.speaker ?? b.speakerCharacterId ?? 'narrator'}: ${b.text}`).join('\n') : s.narration)).join('\n'), e.target);
 
   // decisions
   main.querySelectorAll('[data-act]').forEach((b) => (b.onclick = async () => {
@@ -604,7 +615,7 @@ async function reviewDetail(folder) {
   const regen = async (body) => {
     try { await api(`/api/videos/${enc(folder)}/regenerate`, { method: 'POST', body: { ...body, reason: $('#reason').value.trim() } }); toast('Added to the production queue'); location.hash = 'queue'; } catch (err) { toast(err.message); }
   };
-  $('#remake').onclick = () => regen({});
+  $('#remake').onclick = () => regen({ refreshCast: $('#refreshCast').checked });
   $('#rewrite').onclick = () => regen({ rewrite: true, notes: $('#reason').value.trim() });
   $('#editRemake').onclick = (e) => { e.preventDefault(); editAndRemake(folder, sb); };
 
@@ -629,7 +640,9 @@ function editAndRemake(folder, sb) {
     <section class="card" style="max-width:900px"><h2>Edit the script and remake</h2>
       <p class="small muted">The new video goes to the production queue and then to review. This one is marked “changes requested”.</p>
       <label for="ed" class="sr">Storyboard JSON</label><textarea class="code" id="ed" spellcheck="false">${esc(JSON.stringify(sb, null, 2))}</textarea>
-      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="go">Make the new version</button></div></section>`;
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="go">Make the new version</button></div></section>
+    <section class="card" style="max-width:900px;margin-top:16px"><h2>Dialogue editor</h2><div id="beats"></div></section>`;
+  beatEditor($('#ed'), $('#beats'));
   $('#ed').focus();
   $('#go').onclick = async () => {
     let story; try { story = JSON.parse($('#ed').value); } catch (e) { return toast('That isn\'t valid JSON: ' + e.message); }
@@ -716,14 +729,17 @@ VIEWS.analytics = async () => {
 // ----- channel settings -----
 
 VIEWS.settings = async () => {
-  const ch = await api('/api/channel');
+  const [ch, hosts] = await Promise.all([api('/api/channel'), api('/api/characters').catch(() => [])]);
   main.innerHTML = `<div class="stack" style="max-width:820px">
     <section class="card" aria-labelledby="chH"><h2 id="chH">Channel profile</h2>
       <form id="chForm">
         <label for="cName">Channel name</label><input type="text" id="cName" value="${esc(ch.name)}" maxlength="60" required>
+        <label for="cHandle">Handle (check it is free on each platform yourself)</label><input type="text" id="cHandle" value="${esc(ch.handle || '')}" maxlength="31" placeholder="@HistoryWithJake">
         <label for="cNiche">What the channel covers (used to suggest topics)</label><textarea id="cNiche" rows="2">${esc(ch.niche)}</textarea>
+        <label for="cHost">Host and narrator of new scripts</label><select id="cHost"><option value="">No host (a plain narrator voice)</option>${hosts.map((c) => `<option value="${esc(c.id)}" ${c.id === ch.host ? 'selected' : ''}>${esc(c.name)} (${esc(c.type)})</option>`).join('')}</select>
+        <label class="check"><input type="checkbox" id="cResearch" ${ch.research !== false ? 'checked' : ''}> Research every topic on the web before writing (sources are attached to the script and checked)</label>
         <div class="grid cols-2" style="gap:12px">
-          <div><label for="cVoice">Narrator voice</label><select id="cVoice"><option value="">Default (${esc(status.voices?.[status.defaultVoice] || status.defaultVoice)})</option>${Object.entries(status.voices).map(([k, v]) => `<option value="${k}" ${k === ch.voice ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+          <div><label for="cVoice">Narrator voice for scripts without a host</label><select id="cVoice"><option value="">Default (${esc(status.voices?.[status.defaultVoice] || status.defaultVoice)})</option>${Object.entries(status.voices).map(([k, v]) => `<option value="${k}" ${k === ch.voice ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
           <div><label for="cDur">Target duration (seconds)</label><input type="number" id="cDur" min="15" max="180" value="${ch.targetDuration}"></div>
         </div>
         <label for="cNotes">Style notes for every script</label><textarea id="cNotes" rows="3" placeholder="e.g. dry humour, end with a question">${esc(ch.notes)}</textarea>
@@ -752,7 +768,7 @@ VIEWS.settings = async () => {
     e.preventDefault();
     try {
       await api('/api/channel', { method: 'PUT', body: {
-        name: $('#cName').value, niche: $('#cNiche').value, voice: $('#cVoice').value, targetDuration: $('#cDur').value,
+        name: $('#cName').value, handle: $('#cHandle').value, host: $('#cHost').value, research: $('#cResearch').checked, niche: $('#cNiche').value, voice: $('#cVoice').value, targetDuration: $('#cDur').value,
         notes: $('#cNotes').value, scheduleTimes: $('#cTimes').value, reviewer: $('#cRev').value, aiDisclosure: $('#cAi').checked,
         destinations: [...main.querySelectorAll('[name=cDest]:checked')].map((x) => x.value),
       } });
@@ -760,5 +776,298 @@ VIEWS.settings = async () => {
     } catch (err) { toast(err.message); }
   };
 };
+
+
+// ----- characters -----
+
+let charOptions = null;
+async function castOptions() { return (charOptions ||= await api('/api/characters/options')); }
+let charList = null;
+async function characterList(force) { if (force || !charList) charList = await api('/api/characters?archived=1'); return charList; }
+const typeLabel = { host: 'Host', historical: 'Historical person', fictional: 'Fictional', narrator: 'Narrator', crowd: 'Background' };
+const previewUrl = (id, q = '') => `/api/characters/${enc(id)}/preview.png?size=320${q}`;
+
+let charFilter = { q: '', type: '', archived: false };
+VIEWS.characters = async ([id, sub]) => {
+  if (id === 'new') return characterEditor(null);
+  if (id && sub === 'edit') return characterEditor(await api('/api/characters/' + enc(id)));
+  if (id) return characterDetail(await api('/api/characters/' + enc(id)));
+  const all = await characterList(true);
+  const shown = all.filter((c) => (charFilter.archived ? c.status === 'archived' : c.status !== 'archived'))
+    .filter((c) => !charFilter.type || c.type === charFilter.type)
+    .filter((c) => !charFilter.q || `${c.name} ${c.id} ${c.description}`.toLowerCase().includes(charFilter.q.toLowerCase()));
+  main.innerHTML = `<div class="stack">
+    <section class="card"><div class="between">
+      <div style="flex:1;min-width:200px"><label for="cq" class="sr">Search characters</label><input type="search" id="cq" placeholder="Search characters" value="${esc(charFilter.q)}"></div>
+      <a class="btn primary" href="#characters/new">New character</a></div>
+      <div class="tabs" style="margin:12px 0 0" role="group" aria-label="Filter">
+        ${[['', 'All'], ['host', 'Hosts'], ['historical', 'Historical'], ['fictional', 'Fictional'], ['crowd', 'Background']].map(([k, l]) => `<button class="tab" type="button" data-type="${k}" aria-pressed="${!charFilter.archived && charFilter.type === k}">${l}</button>`).join('')}
+        <button class="tab" type="button" data-arch aria-pressed="${charFilter.archived}">Archived</button></div></section>
+    ${shown.length ? `<div class="char-grid">${shown.map((c) => `<a class="card char-card" href="#characters/${enc(c.id)}">
+      <img src="${previewUrl(c.id)}" alt="" loading="lazy">
+      <div><div class="title-line">${esc(c.name)}</div>
+        <div class="row small" style="margin-top:4px">${pill(c.type === 'host' ? 'approved' : '', typeLabel[c.type] || c.type)}${c.status === 'archived' ? pill('', 'Archived') : ''}</div>
+        <div class="small muted" style="margin-top:6px">${c.voice?.id ? esc(c.voice.accent || c.voice.id) : 'Narrator voice'}</div>
+        <div class="small faint">v${c.version} · ${c.appearances} video${c.appearances === 1 ? '' : 's'}</div></div></a>`).join('')}</div>`
+      : empty('No characters here', charFilter.archived ? 'Nothing is archived.' : 'Make one with New character. Each one has a look, a voice and a personality that stay the same in every video.')}
+  </div>`;
+  let t;
+  $('#cq').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { charFilter.q = e.target.value; VIEWS.characters([]).then(() => { const q = $('#cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 250); };
+  main.querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => { charFilter = { ...charFilter, type: b.dataset.type, archived: false }; VIEWS.characters([]); }));
+  main.querySelector('[data-arch]').onclick = () => { charFilter = { ...charFilter, archived: !charFilter.archived }; VIEWS.characters([]); };
+};
+
+async function characterDetail(c) {
+  const o = await castOptions();
+  const refName = (f) => f.split('/').pop();
+  const text = (label, v) => (v ? `<dt>${label}</dt><dd>${esc(v)}</dd>` : '');
+  main.innerHTML = `<p><a href="#characters" class="small">← All characters</a></p>
+  <div class="grid review-layout">
+    <div class="stack">
+      <section class="card"><div class="card-head"><h2>${esc(c.name)}</h2>
+        <div class="row">${pill(c.type === 'host' ? 'approved' : '', typeLabel[c.type] || c.type)}${c.status === 'archived' ? pill('', 'Archived') : ''}<span class="small faint">v${c.version} · <code>${esc(c.id)}</code></span></div></div>
+        <p class="muted" style="margin-top:0">${esc(c.description)}</p>
+        ${c.references.length ? `<h3 class="small label">Visual references (approved)</h3><div class="row">${c.references.map((r) => `<figure style="margin:0;max-width:220px"><img src="/api/characters/${enc(c.id)}/ref/${enc(refName(r.file))}" alt="${esc(r.caption || 'Reference')}" style="width:100%;border-radius:12px;border:1px solid var(--line)"><figcaption class="small muted">${esc(r.caption)}${r.note ? `<div class="faint">${esc(r.note)}</div>` : ''}</figcaption></figure>`).join('')}</div>` : ''}
+        <div class="row" style="margin-top:12px"><label class="btn small" style="margin:0">Add a reference image<input type="file" id="refFile" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+        ${c.continuity ? `<h3 class="small label">Continuity: keep the same in every episode</h3><p style="margin-top:0">${esc(c.continuity)}</p>` : ''}</section>
+      <section class="card"><h2>Expressions</h2>
+        <div class="sprite-row">${o.look.moods.map((m) => `<figure><img src="${previewUrl(c.id, `&mood=${m}`)}" alt="${esc(c.name)}, ${m}" loading="lazy"><figcaption>${m}</figcaption></figure>`).join('')}</div>
+        <h2 style="margin-top:16px">Poses</h2>
+        <div class="sprite-row">${o.look.poses.map((p) => `<figure><img src="${previewUrl(c.id, `&pose=${p}`)}" alt="${esc(c.name)}, ${p}" loading="lazy"><figcaption>${p}</figcaption></figure>`).join('')}</div></section>
+      <section class="card"><h2>Personality</h2><dl class="kv" style="margin-top:8px">
+        ${text('Era', c.era)}${text('Personality', c.personality)}${text('Motivations', c.motivations)}${text('Speaking style', c.speakingStyle)}${text('Performance', c.performance)}</dl>
+        ${c.relationships.length ? `<h3 class="small label">Relationships</h3><ul class="small" style="padding-left:18px;margin:0">${c.relationships.map((r) => `<li><a href="#characters/${enc(r.with)}">${esc(r.with)}</a>: ${esc(r.note)}</li>`).join('')}</ul>` : ''}</section>
+    </div>
+    <div class="stack">
+      <section class="card"><h2>Actions</h2><div class="row" style="margin-top:8px">
+        <a class="btn primary small" href="#characters/${enc(c.id)}/edit">Edit</a>
+        <button class="btn small" type="button" id="dup">Duplicate</button>
+        <button class="btn small ${c.status === 'archived' ? '' : 'danger'}" type="button" id="arch">${c.status === 'archived' ? 'Restore' : 'Archive'}</button></div>
+        <p class="small faint">Edits make a new version. Videos already made keep the version they were made with.</p></section>
+      <section class="card"><h2>Voice</h2>
+        ${c.voice?.id ? `<dl class="kv" style="margin-top:8px"><dt>Voice</dt><dd>${esc(o.voices[c.voice.id] || c.voice.id)}</dd>${text('Accent', c.voice.accent)}${text('Locale', c.voice.locale)}<dt>Speed / pitch</dt><dd>${esc(c.voice.rate)} / ${esc(c.voice.pitch)}</dd></dl>`
+          : '<p class="small muted">No voice of its own: lines are read by the narrator voice (the quality check warns about this).</p>'}
+        ${c.pronunciation.length ? `<p class="small muted">Says ${c.pronunciation.map((p) => `“${esc(p.word)}” as “${esc(p.say)}”`).join(', ')}</p>` : ''}
+        <label for="vText">Try a line</label><input type="text" id="vText" maxlength="200" value="${esc(c.type === 'host' ? 'G’day, I’m ' + c.name + '. Let’s find out what really happened.' : 'I am ' + c.name + '.')}">
+        <div class="row" style="margin-top:8px"><label for="vEmo" class="sr">Emotion</label><select id="vEmo" style="width:auto">${o.emotions.map((e) => `<option>${e}</option>`).join('')}</select>
+          <button class="btn small" type="button" id="vPlay">Play</button></div>
+        <audio id="vAudio" controls hidden style="width:100%;margin-top:8px"></audio>
+        <p class="small faint">Needs the internet on the device running the studio.</p></section>
+      <section class="card"><h2>Appears in</h2>
+        ${c.appearances.length ? `<ul class="list small" style="margin-top:8px">${c.appearances.map((a) => `<li class="between"><a href="#review/${enc(a.folder)}">${esc(a.title || a.folder)}</a><span class="faint">${a.version ? 'v' + a.version : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Not in any video yet.</p>'}</section>
+      <section class="card"><h2>Version history</h2>
+        <ul class="list small" style="margin-top:8px">${[...c.versions].reverse().map((v) => `<li class="media-row"><img class="thumb" src="${previewUrl(c.id, `&version=${v.version}`)}" alt="" loading="lazy" style="width:44px;aspect-ratio:3/4;object-fit:contain;background:var(--surface2)"><div class="body"><b>v${v.version}</b> · ${when(v.at)}<div class="muted">${esc(v.note)}</div></div></li>`).join('')}</ul></section>
+    </div></div>`;
+  $('#vPlay').onclick = () => {
+    const a = $('#vAudio');
+    a.hidden = false;
+    a.src = `/api/characters/${enc(c.id)}/voice?emotion=${enc($('#vEmo').value)}&text=${enc($('#vText').value)}`;
+    a.onerror = () => toast('The voice could not be made (is the device running the studio online?)');
+    a.play().catch(() => {});
+  };
+  $('#dup').onclick = async () => {
+    const name = await ask({ title: 'Duplicate character', text: 'Makes a new, separate character to change as you like.', field: 'Name of the new character', required: true, ok: 'Duplicate' });
+    if (!name) return;
+    try { const n = await api(`/api/characters/${enc(c.id)}/duplicate`, { method: 'POST', body: { name } }); location.hash = `characters/${n.id}/edit`; } catch (e) { toast(e.message); }
+  };
+  $('#arch').onclick = async () => {
+    const archiving = c.status !== 'archived';
+    if (archiving && !(await ask({ title: `Archive ${c.name}?`, text: 'Archived characters are hidden from the writer. Videos that use them still work.', ok: 'Archive', danger: true }))) return;
+    try { await api(`/api/characters/${enc(c.id)}/${archiving ? 'archive' : 'restore'}`, { method: 'POST', body: {} }); toast(archiving ? 'Archived' : 'Restored'); route(); } catch (e) { toast(e.message); }
+  };
+  $('#refFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 1.4e6) return toast('The image is too big (1.4 MB at most)');
+    const caption = await ask({ title: 'Reference image', field: 'Caption (what it shows)', ok: 'Add' });
+    if (caption === null) return;
+    const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+    try { await api(`/api/characters/${enc(c.id)}/references`, { method: 'POST', body: { data, caption } }); toast('Added'); route(); } catch (err) { toast(err.message); }
+  };
+}
+
+const COLOR_FIELDS = [['skin', 'Skin'], ['hairColor', 'Hair'], ['hairHighlight', 'Hair highlight'], ['eyeColor', 'Eyes'], ['outfit', 'Jacket / outfit'], ['shirt', 'Shirt (open jacket)'], ['trousers', 'Trousers'], ['buttons', 'Buttons'], ['strap', 'Strap'], ['hatColor', 'Hat'], ['helmetColor', 'Helmet'], ['mustacheColor', 'Moustache']];
+const FLAG_FIELDS = ['suit', 'glasses', 'beard', 'crown', 'bowtie', 'round', 'jaw', 'star', 'armband'];
+
+async function characterEditor(c) {
+  const o = await castOptions();
+  const isNew = !c;
+  c ||= { name: '', type: 'fictional', appearance: { base: 'person' }, voice: {}, pronunciation: [], relationships: [], references: [] };
+  const a = c.appearance || {};
+  const sel = (id, opts, v, blank = '') => `<select id="${id}">${blank !== null ? `<option value="">${esc(blank || 'As the base figure')}</option>` : ''}${opts.filter(Boolean).map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const area = (id, label, v, rows = 2) => `<label for="${id}">${label}</label><textarea id="${id}" rows="${rows}">${esc(v || '')}</textarea>`;
+  main.innerHTML = `<p><a href="#characters${isNew ? '' : '/' + enc(c.id)}" class="small">← Back</a></p>
+  <form id="chEd" class="grid review-layout">
+    <div class="stack">
+      <section class="card"><h2>${isNew ? 'New character' : `Edit ${esc(c.name)}`}</h2>
+        <div class="grid cols-2" style="gap:12px">
+          <div><label for="eName">Name</label><input type="text" id="eName" value="${esc(c.name)}" required maxlength="80"></div>
+          <div><label for="eType">Type</label><select id="eType">${o.types.map((t) => `<option value="${t}" ${t === c.type ? 'selected' : ''}>${esc(typeLabel[t] || t)}</option>`).join('')}</select></div>
+          ${isNew ? '<div><label for="eId">Id (optional; used in scripts)</label><input type="text" id="eId" maxlength="41" pattern="[a-z0-9][a-z0-9-]*" placeholder="made from the name"></div>' : ''}
+          <div><label for="eEra">Era</label><input type="text" id="eEra" value="${esc(c.era || '')}" maxlength="80"></div>
+        </div>
+        ${area('eDesc', 'Description', c.description)}
+        ${area('eCont', 'Continuity notes (what must stay the same in every episode)', c.continuity, 3)}</section>
+      <section class="card"><h2>Appearance</h2>
+        <div class="grid cols-2" style="gap:12px">
+          <div><label for="aBase">Start from</label>${sel('aBase', o.bases, a.base || 'person', null)}</div>
+          <div><label for="aHair">Hair</label>${sel('aHair', o.look.hair, a.hair)}</div>
+          <div><label for="aMus">Moustache</label>${sel('aMus', o.look.mustache, a.mustache)}</div>
+          <div><label for="aHat">Hat</label>${sel('aHat', o.look.hat, a.hat)}</div>
+          <div><label for="aHelm">Helmet</label>${sel('aHelm', o.look.helmet, a.helmet)}</div>
+          <div><label for="aMood">Resting expression</label>${sel('aMood', o.look.moods, a.defaultMood, 'Neutral')}</div>
+        </div>
+        <div class="color-grid">${COLOR_FIELDS.map(([k, l]) => `<label class="check"><input type="checkbox" data-cset="${k}" ${a[k] ? 'checked' : ''}><input type="color" data-color="${k}" value="${esc(typeof a[k] === 'string' ? a[k] : '#888888')}" aria-label="${l} colour"> ${l}</label>`).join('')}</div>
+        <div class="row">${FLAG_FIELDS.map((k) => `<label class="check" style="margin:4px 8px 4px 0"><input type="checkbox" data-flag="${k}" ${a[k] ? 'checked' : ''}> ${k}</label>`).join('')}</div></section>
+      <section class="card"><h2>Personality</h2>
+        ${area('ePers', 'Personality', c.personality)}${area('eMot', 'Motivations', c.motivations)}${area('eStyle', 'Speaking style', c.speakingStyle)}${area('ePerf', 'Performance (emotional range, how they react)', c.performance)}
+        ${area('eRel', 'Relationships (one per line: character-id: note)', (c.relationships || []).map((r) => `${r.with}: ${r.note}`).join('\n'), 3)}</section>
+    </div>
+    <div class="stack">
+      <section class="card"><h2>Preview</h2><img id="ePrev" alt="Preview of the character" style="width:100%;max-width:300px;display:block;margin:8px auto 0"></section>
+      <section class="card"><h2>Voice</h2>
+        <label for="vId">Voice</label><select id="vId"><option value="">None (use the narrator voice)</option>${Object.entries(o.voices).map(([k, v]) => `<option value="${k}" ${k === c.voice?.id ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+        <label for="vAcc">Accent (description)</label><input type="text" id="vAcc" value="${esc(c.voice?.accent || '')}" maxlength="120">
+        <div class="grid cols-2" style="gap:12px"><div><label for="vRate">Speed (e.g. -6%)</label><input type="text" id="vRate" value="${esc(c.voice?.rate || '+0%')}" pattern="[+\\-]?\\d{1,2}%"></div>
+          <div><label for="vPitch">Pitch (e.g. +3%)</label><input type="text" id="vPitch" value="${esc(c.voice?.pitch || '+0%')}" pattern="[+\\-]?\\d{1,2}%"></div></div>
+        ${area('vPron', 'Pronunciation (one per line: word = how to say it)', (c.pronunciation || []).map((p) => `${p.word} = ${p.say}`).join('\n'), 3)}</section>
+      <section class="card"><label for="eNote">What changed (kept in the version history)</label><input type="text" id="eNote" maxlength="300" placeholder="${isNew ? 'Created' : 'e.g. darker jacket'}">
+        <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">${isNew ? 'Create character' : 'Save new version'}</button></div></section>
+    </div></form>`;
+  const read = () => {
+    const ap = { base: $('#aBase').value };
+    if ($('#aHair').value) ap.hair = $('#aHair').value;
+    if ($('#aMus').value) ap.mustache = $('#aMus').value;
+    if ($('#aHat').value) ap.hat = $('#aHat').value;
+    if ($('#aHelm').value) ap.helmet = $('#aHelm').value;
+    if ($('#aMood').value) ap.defaultMood = $('#aMood').value;
+    main.querySelectorAll('[data-cset]').forEach((x) => { if (x.checked) ap[x.dataset.cset] = main.querySelector(`[data-color="${x.dataset.cset}"]`).value; });
+    main.querySelectorAll('[data-flag]').forEach((x) => { if (x.checked) ap[x.dataset.flag] = true; });
+    const lines = (v, sep) => v.split('\n').map((l) => l.split(sep)).filter((p) => p.length > 1).map(([k, ...r]) => [k.trim(), r.join(sep).trim()]);
+    return {
+      ...(isNew ? { id: $('#eId').value.trim() } : {}),
+      name: $('#eName').value, type: $('#eType').value, era: $('#eEra').value, description: $('#eDesc').value, continuity: $('#eCont').value,
+      status: c.status, references: c.references, appearance: ap,
+      voice: { id: $('#vId').value, accent: $('#vAcc').value, rate: $('#vRate').value, pitch: $('#vPitch').value, locale: $('#vId').value ? $('#vId').value.slice(0, 5) : '' },
+      pronunciation: lines($('#vPron').value, '=').map(([word, say]) => ({ word, say })),
+      personality: $('#ePers').value, motivations: $('#eMot').value, speakingStyle: $('#eStyle').value, performance: $('#ePerf').value,
+      relationships: lines($('#eRel').value, ':').map(([w, note]) => ({ with: w, note })),
+      note: $('#eNote').value,
+    };
+  };
+  let t, url;
+  const preview = async () => {
+    try {
+      const r = await fetch('/api/characters/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appearance: read().appearance, size: 400 }) });
+      if (!r.ok) return;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(await r.blob());
+      $('#ePrev').src = url;
+    } catch { /* keep the last preview */ }
+  };
+  $('#chEd').addEventListener('input', () => { clearTimeout(t); t = setTimeout(preview, 250); });
+  $('#chEd').addEventListener('change', () => { clearTimeout(t); t = setTimeout(preview, 50); });
+  preview();
+  $('#chEd').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const saved = isNew ? await api('/api/characters', { method: 'POST', body: read() }) : await api('/api/characters/' + enc(c.id), { method: 'PUT', body: read() });
+      charList = null; toast(isNew ? 'Created' : `Saved as version ${saved.version}`); location.hash = 'characters/' + saved.id;
+    } catch (err) { toast(err.message); }
+  };
+}
+
+// ----- dialogue beats -----
+
+/** The lines of a dialogue scene, for the review page. */
+function scriptBeats(beats, sb) {
+  const name = (id) => (!id || id === 'narrator' ? (sb.narrator ? sb.cast?.[sb.narrator]?.name || sb.narrator : 'Narrator') : sb.cast?.[id]?.name || id);
+  return `<ul class="beats-list">${beats.map((b) => b.text
+    ? `<li><b>${esc(name(b.speaker ?? b.speakerCharacterId))}</b>${b.emotion && b.emotion !== 'neutral' ? ` <span class="faint">(${esc(b.emotion)})</span>` : ''}: ${esc(b.text)}
+       ${b.isDramatized ? ` ${pill('warn', 'Dramatized')}${b.dramatizationNote ? `<div class="small faint">${esc(b.dramatizationNote)}</div>` : ''}` : ''}
+       ${[...(b.sourceRefs || []), ...(b.factRefs || [])].length ? ` <span class="small faint">[${esc([...(b.sourceRefs || []), ...(b.factRefs || [])].join(', '))}]</span>` : ''}</li>`
+    : `<li class="faint small">${b.reaction ? `${esc(name(b.reaction.who))} reacts (${esc(b.reaction.emotion || '')})` : 'Pause'}</li>`).join('')}</ul>`;
+}
+
+/** A structured editor for scene.beats that keeps a JSON textarea in step. */
+async function beatEditor(textarea, box) {
+  const [o, cast] = await Promise.all([castOptions(), characterList()]);
+  let scene = 0;
+  const speakers = [['narrator', 'Narrator'], ...cast.filter((c) => c.status !== 'archived').map((c) => [c.id, c.name])];
+  const opts = (list, v) => list.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const parse = () => { try { return JSON.parse(textarea.value); } catch { return null; } };
+  const write = (sb) => { textarea.value = JSON.stringify(sb, null, 2); };
+  const draw = () => {
+    const sb = parse();
+    if (!sb || !Array.isArray(sb.scenes) || !sb.scenes.length) { box.innerHTML = '<p class="small muted">Put a script with scenes in the editor above (or pick a ready-made one) to edit its dialogue here.</p>'; return; }
+    scene = Math.min(scene, sb.scenes.length - 1);
+    const sc = sb.scenes[scene];
+    const beats = Array.isArray(sc.beats) ? sc.beats : null;
+    box.innerHTML = `<div class="row"><label for="bScene" class="sr">Scene</label><select id="bScene" style="width:auto">${sb.scenes.map((s, i) => `<option value="${i}" ${i === scene ? 'selected' : ''}>Scene ${i + 1}${s.beats ? ` · ${s.beats.length} lines` : ''}</option>`).join('')}</select>
+      <label for="bNarr" class="small muted" style="margin:0">Narrator</label><select id="bNarr" style="width:auto"><option value="">Plain voice</option>${opts(speakers.slice(1), sb.narrator || '')}</select></div>
+      ${beats ? `<ol class="beat-rows">${beats.map((b, k) => `<li class="beat" data-k="${k}">
+        <div class="row">${b.reaction && !b.text
+          ? `<span class="small muted">Reaction:</span><select data-f="rwho" aria-label="Who reacts">${opts(speakers.slice(1), b.reaction.who)}</select>
+          <select data-f="remotion" aria-label="Reaction">${opts(o.emotions.map((e) => [e, e]), b.reaction.emotion || 'shocked')}</select>`
+          : `<select data-f="speaker" aria-label="Speaker">${opts(speakers, b.speaker ?? b.speakerCharacterId ?? 'narrator')}</select>
+          <select data-f="emotion" aria-label="Emotion">${opts(o.emotions.map((e) => [e, e]), b.emotion || 'neutral')}</select>`}
+          <select data-f="shot" aria-label="Camera"><option value="">Camera: keep</option>${opts(o.shots.map((x) => [x, x]), b.shot || '')}</select>
+          <span class="row" style="margin-left:auto"><button class="btn small ghost" type="button" data-mv="-1" aria-label="Move up">↑</button><button class="btn small ghost" type="button" data-mv="1" aria-label="Move down">↓</button><button class="btn small ghost" type="button" data-del aria-label="Delete line">✕</button></span></div>
+        <textarea data-f="text" rows="2" aria-label="Line" placeholder="${b.reaction ? 'Silent reaction (or write a line to make it spoken)' : 'What they say'}">${esc(b.text || '')}</textarea>
+        <div class="row small"><label class="check" style="margin:0">Pause before <input type="number" data-f="pauseBeforeMs" min="0" max="3000" step="50" value="${b.pauseBeforeMs || 0}" style="width:80px"> ms</label>
+          <label class="check" style="margin:0">after <input type="number" data-f="pauseAfterMs" min="0" max="3000" step="50" value="${b.pauseAfterMs || 0}" style="width:80px"> ms</label>
+          <label class="check" style="margin:0"><input type="checkbox" data-f="onScreen" ${b.onScreen === false ? '' : 'checked'}> On screen</label>
+          <label class="check" style="margin:0"><input type="checkbox" data-f="isDramatized" ${b.isDramatized ? 'checked' : ''}> Dramatized</label></div>
+        ${b.isDramatized ? `<input type="text" data-f="dramatizationNote" value="${esc(b.dramatizationNote || '')}" placeholder="What is reconstructed, and why" aria-label="Dramatization note">` : ''}
+        <input type="text" data-f="refs" value="${esc([...(b.sourceRefs || []), ...(b.factRefs || [])].join(', '))}" placeholder="Sources or facts (ids from the research, e.g. s1, f2)" aria-label="Sources">
+      </li>`).join('')}</ol>
+      <div class="row"><button class="btn small" type="button" id="bAdd">Add a line</button><button class="btn small" type="button" id="bReact">Add a reaction</button></div>`
+      : `<p class="small muted">This scene is plain narration: “${esc(String(sc.narration || '').slice(0, 140))}”</p><button class="btn small" type="button" id="bConvert">Turn it into dialogue lines</button>`}`;
+    $('#bScene', box).onchange = (e) => { scene = +e.target.value; draw(); };
+    $('#bNarr', box).onchange = (e) => { const s = parse(); if (e.target.value) s.narrator = e.target.value; else delete s.narrator; write(s); };
+    const update = (fn) => { const s = parse(); fn(s, s.scenes[scene]); write(s); };
+    if (!beats) {
+      $('#bConvert', box).onclick = () => update((s, c) => {
+        c.beats = String(c.narration || '').split(/(?<=[.!?])\s+/).filter(Boolean).map((text) => ({ speaker: 'narrator', text }));
+        delete c.narration; draw();
+      });
+      return;
+    }
+    $('#bAdd', box).onclick = () => update((s, c) => { c.beats.push({ speaker: 'narrator', text: '', emotion: 'neutral' }); draw(); });
+    $('#bReact', box).onclick = () => update((s, c) => { c.beats.push({ reaction: { who: (c.characters?.[0]?.who) || 'jake', emotion: 'shocked' }, shot: 'reaction', holdMs: 800 }); draw(); });
+    box.querySelectorAll('.beat').forEach((li) => {
+      const k = +li.dataset.k;
+      li.addEventListener('change', (e) => {
+        const f = e.target.dataset.f;
+        if (!f) return;
+        update((s, c) => {
+          const b = c.beats[k];
+          if (f === 'speaker') { b.speaker = e.target.value; delete b.speakerCharacterId; }
+          else if (f === 'rwho') b.reaction.who = e.target.value;
+          else if (f === 'remotion') b.reaction.emotion = e.target.value;
+          else if (f === 'refs') {
+            const ids = e.target.value.split(/[,\s]+/).filter(Boolean);
+            b.sourceRefs = ids.filter((x) => /^s/i.test(x)); b.factRefs = ids.filter((x) => !/^s/i.test(x));
+            if (!b.sourceRefs.length) delete b.sourceRefs; if (!b.factRefs.length) delete b.factRefs;
+          } else if (f === 'onScreen') { if (e.target.checked) delete b.onScreen; else b.onScreen = false; }
+          else if (f === 'isDramatized') { b.isDramatized = e.target.checked; if (!b.isDramatized) { delete b.isDramatized; delete b.dramatizationNote; } }
+          else if (f === 'pauseBeforeMs' || f === 'pauseAfterMs') { const n = Math.max(0, Math.min(3000, +e.target.value || 0)); if (n) b[f] = n; else delete b[f]; }
+          else if (f === 'shot') { if (e.target.value) b.shot = e.target.value; else delete b.shot; }
+          else if (e.target.value === '' && f !== 'text') delete b[f];
+          else b[f] = e.target.value;
+        });
+        if (f === 'isDramatized') draw();
+      });
+      li.querySelector('[data-del]').onclick = () => update((s, c) => { c.beats.splice(k, 1); draw(); });
+      li.querySelectorAll('[data-mv]').forEach((btn) => (btn.onclick = () => update((s, c) => {
+        const j = k + +btn.dataset.mv; if (j < 0 || j >= c.beats.length) return;
+        [c.beats[k], c.beats[j]] = [c.beats[j], c.beats[k]]; draw();
+      })));
+    });
+  };
+  textarea.addEventListener('change', draw);
+  textarea.addEventListener('blur', draw);
+  draw();
+}
 
 loadStatus().catch((e) => { main.innerHTML = failBox(e); }).then(route);

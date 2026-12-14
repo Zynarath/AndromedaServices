@@ -43,12 +43,33 @@ export const sfx = {
   },
 };
 
-/** clips: [{ samples: Float32Array, at: seconds, gain }] → Float32Array of `duration` s. */
+/** How much a ducked clip is turned down at time t: 1 away from speech, duckGain under it, 0.15 s ramps. */
+export function duckAt(t, ranges, duckGain) {
+  const R = 0.15;
+  let g = 1;
+  for (const [a, b] of ranges) {
+    if (t < a - R || t > b + R) continue;
+    const k = t < a ? (a - t) / R : t > b ? (t - b) / R : 0;
+    g = Math.min(g, duckGain + (1 - duckGain) * k);
+  }
+  return g;
+}
+
+/**
+ * clips: [{ samples: Float32Array, at: seconds, gain, duck?: [[start, end]], duckGain? }] →
+ * Float32Array of `duration` s. A clip with `duck` is turned down while someone is speaking.
+ */
 export function mix(clips, duration) {
   const out = new Float32Array(Math.ceil(duration * RATE));
   for (const c of clips) {
     const off = Math.round(c.at * RATE), g = c.gain ?? 1;
-    for (let i = 0; i < c.samples.length && off + i < out.length; i++) if (off + i >= 0) out[off + i] += c.samples[i] * g;
+    const ranges = c.duck?.length ? c.duck : null;
+    let dg = 1;
+    for (let i = 0; i < c.samples.length && off + i < out.length; i++) {
+      if (off + i < 0) continue;
+      if (ranges && i % 480 === 0) dg = duckAt((off + i) / RATE, ranges, c.duckGain ?? 0.5);
+      out[off + i] += c.samples[i] * g * dg;
+    }
   }
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));

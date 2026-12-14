@@ -1,0 +1,63 @@
+{
+  "id": "french-soldier",
+  "name": "French soldier",
+  "type": "crowd",
+  "status": "active",
+  "description": "A background figure (french soldier) from the built-in roster.",
+  "era": "",
+  "appearance": {
+    "base": "french soldier"
+  },
+  "references": [],
+  "continuity": "Generic background role; any number of them can appear.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "",
+    "locale": "",
+    "accent": "",
+    "rate": "+0%",
+    "pitch": "+0%"
+  },
+  "pronunciation": [],
+  "personality": "",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "",
+  "performance": "",
+  "version": 1,
+  "created": 1797244019958,
+  "updated": 1797244019958,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019958,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "French soldier",
+        "type": "crowd",
+        "status": "active",
+        "description": "A background figure (french soldier) from the built-in roster.",
+        "era": "",
+        "appearance": {
+          "base": "french soldier"
+        },
+        "references": [],
+        "continuity": "Generic background role; any number of them can appear.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "",
+          "locale": "",
+          "accent": "",
+          "rate": "+0%",
+          "pitch": "+0%"
+        },
+        "pronunciation": [],
+        "personality": "",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "",
+        "performance": ""
+      }
+    }
+  ]
+}

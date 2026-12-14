@@ -2,7 +2,8 @@
 // (writer.js), or you write one by hand (see stories/). This file checks one and fills in
 // what a scene inherits from the scene before it.
 import { knownRegion } from './map.js';
-import { knownCharacter, roster } from './characters.js';
+import { roster, LOOK_OPTIONS } from './characters.js';
+import { resolveCast, canonId, NARRATOR, EMOTIONS, SHOTS, listCharacters } from './cast.js';
 import { palette } from './palette.js';
 import { partitionLine } from './data/history-shapes.js';
 
@@ -26,6 +27,10 @@ export function checkStoryboard(input) {
   story.title = String(story.title || story.topic || 'Untitled').slice(0, 100);
   story.description = String(story.description || '');
   story.tags = Array.isArray(story.tags) ? story.tags.map(String).slice(0, 30) : [];
+  if (story.narrator != null && story.narrator !== '') {
+    story.narrator = canonId(story.narrator);
+    if (story.narrator !== NARRATOR && !resolveCast(story, story.narrator)) { warnings.push(`unknown narrator "${story.narrator}", used the plain narrator voice`); story.unknownNarrator = story.narrator; delete story.narrator; }
+  } else delete story.narrator;
   story.hashtags = Array.isArray(story.hashtags) ? story.hashtags.map((h) => '#' + String(h).replace(/^#/, '').replace(/\s+/g, '')) : [];
 
   const cleanColors = (obj, where) => {
@@ -42,9 +47,18 @@ export function checkStoryboard(input) {
   let lastColors = {};
   story.scenes.forEach((sc, i) => {
     const where = `scene ${i + 1}`;
-    if (typeof sc.narration !== 'string' || !sc.narration.trim()) throw new Error(`${where} has no narration.`);
-    sc.narration = sc.narration.trim();
-    if (sc.narration.length > 400) throw new Error(`${where}: narration is too long (400 characters at most).`);
+    if (Array.isArray(sc.beats) && sc.beats.length) {
+      sc.beats = checkBeats(story, sc, where, warnings);
+      if (!sc.beats.length) throw new Error(`${where} has no lines that can be spoken.`);
+      sc.narration = sc.beats.filter((b) => b.text).map((b) => b.text).join(' ');
+      if (!sc.narration) throw new Error(`${where} has only silent beats; it needs at least one spoken line.`);
+      if (sc.narration.length > 900) throw new Error(`${where}: the dialogue is too long (900 characters at most).`);
+    } else {
+      delete sc.beats;
+      if (typeof sc.narration !== 'string' || !sc.narration.trim()) throw new Error(`${where} has no narration.`);
+      sc.narration = sc.narration.trim();
+      if (sc.narration.length > 400) throw new Error(`${where}: narration is too long (400 characters at most).`);
+    }
     if (sc.map === false || sc.background) {
       sc.map = null;
     } else {
@@ -79,13 +93,22 @@ export function checkStoryboard(input) {
       lastColors = { ...m.colors };
       for (const c of m.changes) Object.assign(lastColors, c.colors);
     }
-    sc.characters = (Array.isArray(sc.characters) ? sc.characters : []).filter((c) => {
-      if (!knownCharacter(c.who)) { warnings.push(`${where}: unknown character "${c.who}" left out`); return false; }
+    const chars = (Array.isArray(sc.characters) ? sc.characters : []).filter((c) => {
+      if (!resolveCast(story, c.who)) { warnings.push(`${where}: unknown character "${c.who}" left out`); return false; }
       return true;
-    }).slice(0, 3).map((c, k, all) => ({
+    }).map((c) => ({ ...c, who: canonId(c.who) }));
+    // people who speak on screen stand in the scene, even if the writer forgot to put them there
+    for (const b of sc.beats || []) {
+      for (const id of [b.onScreen !== false && b.speaker !== NARRATOR && b.speaker !== story.narrator ? b.speaker : null, b.reaction?.who]) {
+        if (id && !chars.some((c) => c.who === id) && chars.length < 3) chars.push({ who: id });
+      }
+      if (b.onScreen === true && b.speaker === story.narrator && b.speaker && !chars.some((c) => c.who === b.speaker) && chars.length < 3) chars.push({ who: b.speaker });
+    }
+    if (chars.length > 3) warnings.push(`${where}: only 3 characters fit on screen, the rest were left out`);
+    sc.characters = chars.slice(0, 3).map((c, k, all) => ({
       ...c,
-      who: String(c.who).toLowerCase(),
-      side: ['left', 'right', 'center'].includes(c.side) ? c.side : (all.length === 1 ? 'center' : k === 0 ? 'left' : 'right'),
+      side: ['left', 'right', 'center'].includes(c.side) ? c.side : (all.length === 1 ? 'center' : k === 0 ? 'left' : k === 1 ? 'right' : 'center'),
+      mood: c.mood && !LOOK_OPTIONS.moods.includes(c.mood) && c.mood !== 'default' ? undefined : c.mood,
       says: c.says ? String(c.says).slice(0, 90) : undefined,
     }));
     if (sc.background && !isColor(sc.background)) sc.background = palette.paper;
@@ -93,10 +116,72 @@ export function checkStoryboard(input) {
   return { story, warnings };
 }
 
+const ms = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+
+/**
+ * Dialogue beats: one line (or one silent reaction) each, spoken by the narrator or a
+ * character, with its delivery, pauses, camera and sources. Unknown speakers are spoken by the
+ * narrator and flagged (b.unknownSpeaker) so the quality checks stop the video.
+ */
+function checkBeats(story, sc, where, warnings) {
+  const out = [];
+  sc.beats.forEach((raw, k) => {
+    if (!raw || typeof raw !== 'object') return;
+    const at = `${where}, line ${k + 1}`;
+    const b = {};
+    let sp = canonId(raw.speakerCharacterId ?? raw.speaker ?? NARRATOR) || NARRATOR;
+    if (sp !== NARRATOR && !resolveCast(story, sp)) {
+      warnings.push(`${at}: unknown speaker "${sp}", the narrator voice was used`);
+      b.unknownSpeaker = sp; sp = NARRATOR;
+    }
+    b.speaker = sp;
+    b.text = String(raw.text ?? '').replace(/\s+/g, ' ').trim();
+    if (b.text.length > 300) throw new Error(`${at} is too long (300 characters at most).`);
+    const emo = String(raw.emotion || raw.delivery || 'neutral').toLowerCase();
+    b.emotion = EMOTIONS[emo] ? emo : 'neutral';
+    if (!EMOTIONS[emo]) warnings.push(`${at}: unknown emotion "${emo}", used "neutral"`);
+    if (raw.delivery && raw.delivery !== raw.emotion) b.delivery = String(raw.delivery).slice(0, 120);
+    b.pauseBeforeMs = ms(raw.pauseBeforeMs, 3000);
+    b.pauseAfterMs = ms(raw.pauseAfterMs, 3000);
+    const shot = String(raw.shot || raw.shotOrCameraCue || '').toLowerCase().trim();
+    if (shot) {
+      if (SHOTS.includes(shot)) b.shot = shot;
+      else { b.cameraNote = shot.slice(0, 160); const s2 = SHOTS.find((x) => shot.includes(x)); if (s2) b.shot = s2; }
+    }
+    if (raw.shotTarget) b.shotTarget = canonId(raw.shotTarget);
+    if (typeof raw.onScreen === 'boolean') b.onScreen = raw.onScreen;
+    if (raw.pose && LOOK_OPTIONS.poses.includes(raw.pose)) b.pose = raw.pose;
+    b.sourceRefs = (Array.isArray(raw.sourceRefs) ? raw.sourceRefs : []).map(String).slice(0, 10);
+    b.factRefs = (Array.isArray(raw.factRefs) ? raw.factRefs : []).map(String).slice(0, 10);
+    b.isDramatized = !!raw.isDramatized;
+    if (raw.dramatizationNote) b.dramatizationNote = String(raw.dramatizationNote).slice(0, 300);
+    if (raw.kind && ['fact', 'inference', 'dramatized', 'quote'].includes(raw.kind)) b.kind = raw.kind;
+    if (raw.reaction && typeof raw.reaction === 'object' && raw.reaction.who) {
+      const who = canonId(raw.reaction.who);
+      if (resolveCast(story, who)) {
+        const re = String(raw.reaction.emotion || 'shocked').toLowerCase();
+        b.reaction = { who, emotion: EMOTIONS[re] ? re : 'shocked' };
+        if (raw.reaction.pose && LOOK_OPTIONS.poses.includes(raw.reaction.pose)) b.reaction.pose = raw.reaction.pose;
+      } else warnings.push(`${at}: unknown reacting character "${raw.reaction.who}" left out`);
+    }
+    if (!b.text) {
+      if (!b.reaction && !b.shot) { warnings.push(`${at} is empty, left out`); return; }
+      b.holdMs = ms(raw.holdMs ?? 900, 4000) || 900;
+    }
+    out.push(b);
+  });
+  return out.slice(0, 24);
+}
+
 /** What the writer (and people writing by hand) may use. */
 export function vocabulary() {
   return {
     characters: Object.entries(roster).map(([k, v]) => `${k} (${v.name})`),
+    cast: listCharacters().map((c) => ({ id: c.id, name: c.name, type: c.type, description: c.description, speakingStyle: c.speakingStyle, hasVoice: !!c.voice?.id })),
+    emotions: Object.keys(EMOTIONS),
+    shots: SHOTS,
+    moods: LOOK_OPTIONS.moods,
+    poses: LOOK_OPTIONS.poses,
     colors: Object.keys(palette).filter((k) => !['sea', 'seaDeep', 'land', 'border', 'ink', 'paper', 'highlight'].includes(k)),
   };
 }

@@ -11,15 +11,21 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { makeVideo as realMakeVideo, OUTPUT, ROOT } from './pipeline.js';
 import { hasFfmpeg } from './ffmpeg.js';
-import { voices, DEFAULT_VOICE } from './voice.js';
+import { voices, DEFAULT_VOICE, speak } from './voice.js';
 import { checkStoryboard } from './storyboard.js';
+import { drawCharacter, LOOK_OPTIONS, roster } from './characters.js';
+import { Resvg } from '@resvg/resvg-js';
+import {
+  CHAR_DIR, TYPES, EMOTIONS, SHOTS, listCharacters, getCharacter, saveCharacter, duplicateCharacter, setStatus,
+  appearances, voiceFor, snapshotOf
+} from './cast.js';
 import { Studio, HttpError, qualityCheck, readJson, metadataOf, PLATFORMS, JOB_STATES } from './studio.js';
 
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 export const DATA_FILE = process.env.SHORTS_DATA || path.join(ROOT, 'data', 'studio.json');
 
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.mp4': 'video/mp4', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.mp4': 'video/mp4', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
 function sendFile(req, res, file, download) {
   const stat = fs.statSync(file);
@@ -47,19 +53,31 @@ function readBody(req) {
 }
 
 const safe = (name) => /^[a-z0-9][a-z0-9._-]*$/i.test(name) && !name.includes('..');
-const ACTIVE = ['queued', 'scripting', 'rendering', 'quality check'];
+const ACTIVE = ['queued', 'researching', 'scripting', 'rendering', 'quality check'];
+const VOICE_CACHE = path.join(ROOT, 'data', 'voice-cache');
+
+/** A character drawn on its own, as a PNG: for the library, the editor and the expression sheet. */
+export function characterPng(appearance, { mood, pose, size = 360 } = {}) {
+  const body = drawCharacter(appearance, { mood, pose, look: 0.4, t: 0.4 });
+  const h = Math.max(80, Math.min(1200, Math.round(size)));
+  const w = Math.round(h * 0.75);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-300 -720 600 800">${body}</svg>`;
+  return new Resvg(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }).render().asPng();
+}
 
 /**
  * The app, not yet listening. Options are for tests: other folders, and stand-ins for the
  * writer and the renderer.
  */
-export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = '', make = realMakeVideo, writer = null, suggester = null, claude = null } = {}) {
+export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = '', make = realMakeVideo, writer = null, suggester = null, claude = null, researcher, speaker = speak } = {}) {
   const studio = new Studio(dataFile, output);
   const jobs = studio.data.jobs; // newest first
   const controllers = new Map(); // job id -> AbortController
   let running = false;
   const hasClaude = () => (claude != null ? claude : !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN));
   const getWriter = async () => writer || (await import('./writer.js')).writeStoryboard;
+  // research needs Claude and the internet; tests that stand in a writer skip it unless they give a researcher
+  const getResearcher = async () => (researcher !== undefined ? researcher : writer ? null : (await import('./writer.js')).researchTopic);
   const getSuggester = async () => suggester || (await import('./writer.js')).suggestTopics;
 
   function examples() {
@@ -134,10 +152,30 @@ export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = ''
     job.started = Date.now(); job.error = null; job.cancelling = false;
     try {
       if (!job.storyboard) {
+        const topic = job.topicId ? studio.data.topics.find((x) => x.id === job.topicId) : null;
+        let research = job.research || null;
+        const research_ = studio.channel.research !== false ? await getResearcher() : null;
+        if (!research && research_) {
+          job.status = 'researching'; job.detail = 'Claude is searching for sources'; job.progress = 0;
+          studio.save();
+          try {
+            research = await research_(job.topic, { notes: job.notes });
+            job.research = research;
+            if (topic) { topic.research = 'researched'; topic.sources = research.sources.length; }
+            studio.log('job', `Researched: ${job.topic} (${research.sources.length} sources)`, { job: job.id });
+          } catch (e) {
+            // the script can still be written, but the review will show it has no research
+            (job.warnings ||= []).push(`Research failed: ${e.message}`);
+            studio.log('job', `Research failed, writing without it: ${job.topic} (${e.message})`, { job: job.id });
+          }
+          if (ctrl.signal.aborted) throw new Error('Cancelled');
+        }
         job.status = 'scripting'; job.detail = 'Claude is writing the script'; job.progress = 0;
         studio.save();
         const write = await getWriter();
-        job.storyboard = await write(job.topic, { notes: writerNotes(job) });
+        const host = studio.channel.host && getCharacter(studio.channel.host) ? studio.channel.host : '';
+        job.storyboard = await write(job.topic, { notes: writerNotes(job), host, research });
+        if (host && !job.storyboard.narrator) job.storyboard.narrator = host;
         if (ctrl.signal.aborted) throw new Error('Cancelled');
         if (job.kind === 'write') {
           Object.assign(job, { status: 'script ready', detail: 'The script is ready to read and edit', finished: Date.now() });
@@ -146,16 +184,18 @@ export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = ''
         }
       }
       const story = structuredClone(job.storyboard);
-      const voice = job.voice || studio.channel.voice;
-      if (voice && voices[voice]) story.voice = voice;
+      // a voice picked for this job replaces the narrator's; the channel's voice is only for
+      // stories without a narrator character. Characters always keep their own voices.
+      if (job.voice && voices[job.voice]) story.narratorVoice = job.voice;
+      else if (studio.channel.voice && voices[studio.channel.voice] && !story.narrator) story.voice = studio.channel.voice;
       job.status = 'rendering'; job.detail = 'Starting'; job.progress = 0;
       studio.save();
       const res = await make(story, {
-        signal: ctrl.signal,
+        signal: ctrl.signal, refreshCast: !!job.refreshCast,
         onStep: (s) => { job.step = s.step; job.detail = s.detail; job.progress = s.progress; },
       });
       job.folder = path.basename(res.dir);
-      job.warnings = res.warnings || [];
+      job.warnings = [...(job.warnings || []).filter((w) => w.startsWith('Research failed')), ...(res.warnings || [])];
       job.status = 'quality check'; job.detail = 'Checking the result'; job.progress = 1;
       const qa = qualityCheck(res.dir, studio.channel);
       studio.review(job.folder);
@@ -220,7 +260,7 @@ export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = ''
       },
       pipeline: [
         { stage: 'Ideas', count: t.filter((x) => x.status === 'idea').length },
-        { stage: 'Research', count: null, note: 'Not automated yet' },
+        { stage: 'Research', count: jobs.filter((j) => j.status === 'researching').length, note: studio.channel.research === false ? 'Turned off' : undefined },
         { stage: 'Script', count: jobs.filter((j) => j.status === 'queued' || j.status === 'scripting').length },
         { stage: 'Render', count: jobs.filter((j) => j.status === 'rendering' || j.status === 'quality check').length },
         { stage: 'Review', count: awaiting.length + videos.filter((v) => v.review === 'changes requested').length },
@@ -411,8 +451,93 @@ export function createApp({ output = OUTPUT, dataFile = DATA_FILE, password = ''
       const job = newJob({
         kind: 'video', topic: story.topic || story.title, notes: String(body.notes || body.reason || '').slice(0, 1000),
         storyboard: rewrite ? undefined : story, regenerateOf: r[1], voice: voices[body.voice] ? body.voice : '',
+        refreshCast: !!body.refreshCast,
       });
       return json(res, 200, { job: publicJob(job) });
+    }
+
+    // characters
+    if (GET && p === '/api/characters') {
+      const used = appearances(output);
+      const list = listCharacters({ archived: url.searchParams.get('archived') === '1', q: url.searchParams.get('q') || '', type: url.searchParams.get('type') || '' });
+      return json(res, 200, list.map((c) => ({
+        id: c.id, name: c.name, type: c.type, status: c.status, version: c.version, description: c.description, era: c.era,
+        voice: c.voice, updated: c.updated, appearances: (used[c.id] || []).length, references: c.references.length,
+      })));
+    }
+    if (GET && p === '/api/characters/options') {
+      return json(res, 200, { types: TYPES, emotions: Object.keys(EMOTIONS), shots: SHOTS, look: LOOK_OPTIONS, bases: Object.keys(roster), voices });
+    }
+    if (POST && p === '/api/characters/preview') {
+      const body = await readBody(req);
+      const png = characterPng(body.appearance || {}, { mood: body.mood, pose: body.pose, size: body.size });
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+      return res.end(png);
+    }
+    if (POST && p === '/api/characters') {
+      const body = await readBody(req);
+      return json(res, 200, saveCharacter(body, { note: String(body.note || 'Created') }));
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})$/);
+    if (r && GET) {
+      const c = getCharacter(r[1]);
+      if (!c) throw new HttpError(404, 'No such character');
+      return json(res, 200, { ...c, appearances: appearances(output)[c.id] || [] });
+    }
+    if (r && req.method === 'PUT') {
+      const body = await readBody(req);
+      return json(res, 200, saveCharacter(body, { id: r[1], note: String(body.note || '') }));
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})\/(duplicate|archive|restore)$/);
+    if (r && POST) {
+      const body = await readBody(req);
+      if (r[2] === 'duplicate') return json(res, 200, duplicateCharacter(r[1], body.name));
+      return json(res, 200, setStatus(r[1], r[2] === 'archive' ? 'archived' : 'active'));
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})\/preview\.png$/);
+    if (r && GET) {
+      const c = getCharacter(r[1]);
+      if (!c) throw new HttpError(404, 'No such character');
+      const v = url.searchParams.get('version');
+      const look = v ? (c.versions.find((x) => String(x.version) === v)?.data.appearance || c.appearance) : c.appearance;
+      const png = characterPng(look, { mood: url.searchParams.get('mood') || undefined, pose: url.searchParams.get('pose') || undefined, size: +url.searchParams.get('size') || 360 });
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-cache' });
+      return res.end(png);
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})\/voice$/);
+    if (r && GET) {
+      const c = getCharacter(r[1]);
+      if (!c) throw new HttpError(404, 'No such character');
+      const emotion = EMOTIONS[url.searchParams.get('emotion')] ? url.searchParams.get('emotion') : 'neutral';
+      const text = String(url.searchParams.get('text') || `I'm ${c.name}. This is how I sound.`).slice(0, 200);
+      const v = voiceFor({ cast: { [c.id]: snapshotOf(c) } }, c.id, emotion);
+      try {
+        const out = await speaker(text, { voice: v.voice, rate: v.rate, pitch: v.pitch, volume: v.volume, pronunciation: v.pronunciation, cacheDir: VOICE_CACHE });
+        return sendFile(req, res, out.file);
+      } catch (e) { throw new HttpError(502, `The voice could not be made: ${e.message}`); }
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})\/references$/);
+    if (r && POST) {
+      const c = getCharacter(r[1]);
+      if (!c) throw new HttpError(404, 'No such character');
+      const body = await readBody(req);
+      const mt = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(String(body.data || ''));
+      if (!mt) throw new HttpError(400, 'Send a PNG, JPEG or WebP image');
+      const buf = Buffer.from(mt[2], 'base64');
+      if (buf.length > 1.4e6) throw new HttpError(413, 'The image is too big (1.4 MB at most)');
+      const name = `${c.id}/ref-${Date.now()}.${mt[1] === 'jpeg' ? 'jpg' : mt[1]}`;
+      fs.mkdirSync(path.join(CHAR_DIR, c.id), { recursive: true });
+      fs.writeFileSync(path.join(CHAR_DIR, name), buf);
+      const refs = [...c.references, { file: name, caption: String(body.caption || '').slice(0, 200), note: String(body.note || '').slice(0, 400) }];
+      return json(res, 200, saveCharacter({ ...c, references: refs }, { id: c.id, note: 'Added a reference image' }));
+    }
+    r = m(/^\/api\/characters\/([a-z0-9][a-z0-9-]{0,40})\/ref\/([a-z0-9][a-z0-9._-]*)$/i);
+    if (r && GET) {
+      const c = getCharacter(r[1]);
+      const ref = c?.references.find((x) => x.file === `${c.id}/${r[2]}` || x.file === r[2]);
+      const f = ref ? path.join(CHAR_DIR, ref.file) : null;
+      if (f && path.resolve(f).startsWith(path.resolve(CHAR_DIR) + path.sep) && fs.existsSync(f)) return sendFile(req, res, f);
+      throw new HttpError(404, 'No such reference');
     }
 
     // schedule and publishing

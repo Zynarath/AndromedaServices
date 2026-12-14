@@ -1,0 +1,63 @@
+{
+  "id": "peasant",
+  "name": "A peasant",
+  "type": "crowd",
+  "status": "active",
+  "description": "A background figure (a peasant) from the built-in roster.",
+  "era": "",
+  "appearance": {
+    "base": "peasant"
+  },
+  "references": [],
+  "continuity": "Generic background role; any number of them can appear.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "",
+    "locale": "",
+    "accent": "",
+    "rate": "+0%",
+    "pitch": "+0%"
+  },
+  "pronunciation": [],
+  "personality": "",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "",
+  "performance": "",
+  "version": 1,
+  "created": 1797244019960,
+  "updated": 1797244019960,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019960,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "A peasant",
+        "type": "crowd",
+        "status": "active",
+        "description": "A background figure (a peasant) from the built-in roster.",
+        "era": "",
+        "appearance": {
+          "base": "peasant"
+        },
+        "references": [],
+        "continuity": "Generic background role; any number of them can appear.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "",
+          "locale": "",
+          "accent": "",
+          "rate": "+0%",
+          "pitch": "+0%"
+        },
+        "pronunciation": [],
+        "personality": "",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "",
+        "performance": ""
+      }
+    }
+  ]
+}

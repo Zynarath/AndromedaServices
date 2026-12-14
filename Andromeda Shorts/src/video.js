@@ -6,6 +6,7 @@ import { FrameRenderer } from './frame.js';
 import { fonts, wrap, outlinedText } from './text.js';
 import { palette } from './palette.js';
 import { drawCharacter } from './characters.js';
+import { resolveCast } from './cast.js';
 
 export const W = 1080, H = 1920;
 
@@ -71,7 +72,7 @@ export async function renderThumbnails(story, timeline, dir) {
       const x = all.length === 1 ? w - 280 : (i === 0 ? 270 : w - 270);
       const y = h - 150;
       const flip = c.flip ?? (i === 1 || all.length === 1);
-      people += `<g transform="translate(${x},${y}) scale(${flip ? -scale : scale},${scale})">${drawCharacter(c.who, { mood: c.mood, pose: c.pose, look: 1, holding: c.holding })}</g>`;
+      people += `<g transform="translate(${x},${y}) scale(${flip ? -scale : scale},${scale})">${drawCharacter(resolveCast(story, c.who)?.appearance || c.who, { mood: c.mood, pose: c.pose, look: 1, holding: c.holding })}</g>`;
     });
     const extra = people + `<g transform="rotate(-3 ${tx} ${ty})">` + outlinedText(lines, { size, x: tx, y: ty, fills, strokeWidth: size * 0.22, lineHeight: 1.0 }) + '</g>';
     const rgba = fr.render(t, { captions: false, date: false, extra });

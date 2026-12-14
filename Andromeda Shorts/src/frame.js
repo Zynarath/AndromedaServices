@@ -1,6 +1,7 @@
 // Draws one frame: the map (or a plain backdrop), then everything that moves on top.
 import { cameraTransform, project, regionCentre, renderLabel, renderArrow, renderLine } from './map.js';
-import { cameraAt, colorStateAt } from './timeline.js';
+import { cameraAt, colorStateAt, beatAt } from './timeline.js';
+import { EMOTIONS, NARRATOR } from './cast.js';
 import { drawCharacter } from './characters.js';
 import { fonts, wrap, outlinedText, measure, linePath } from './text.js';
 import { palette, color as named, darker, lighter } from './palette.js';
@@ -81,19 +82,29 @@ export class FrameRenderer {
       }
     }
     if (sc.title) s += title(sc, t, L);
-    sc.characters.forEach((c) => { s += character(c, sc, t, L); });
-    sc.characters.forEach((c) => { s += bubble(c, sc, t, L); });
+    const beat = beatAt(sc, t);
+    const shot = shotAt(sc, t, L);
+    let people = '';
+    sc.characters.forEach((c) => { people += character(c, sc, t, L, beat); });
+    sc.characters.forEach((c) => { people += bubble(c, sc, t, L); });
+    if (people && shot.a > 0.01) {
+      const m = shot.s !== 1 || shot.tx || shot.ty ? ` transform="matrix(${shot.s.toFixed(4)},0,0,${shot.s.toFixed(4)},${shot.tx.toFixed(1)},${shot.ty.toFixed(1)})"` : '';
+      s += `<g${m}${shot.a < 1 ? ` opacity="${shot.a.toFixed(3)}"` : ''}>${people}</g>`;
+    }
     if (sc.src.date && opts.date !== false) s += dateTag(sc, t, L);
-    if (opts.captions !== false) s += this.caption(sc, t);
+    if (beat?.isDramatized && opts.captions !== false) s += dramatizedTag(beat, t, L);
+    if (opts.captions !== false) s += this.caption(sc, t, beat);
     if (opts.extra) s += opts.extra;
     return s;
   }
 
-  caption(sc, t) {
+  caption(sc, t, beat) {
     const { L } = this;
     const ch = this.tl.captions.find((c) => t >= c.start && t < c.end);
     if (!ch) return '';
     const y = sc.characters.length ? L.capYChars : (sc.title ? L.capY + 80 : L.capY);
+    const b = ch.beat != null ? sc.beats[ch.beat] : null;
+    const tag = b?.tag ? nameTag(b.tag, y - 112, clamp01((t - b.start + 0.1) / 0.2), L) : '';
     let size = 92;
     const words = ch.words.map((w) => w.text.toUpperCase().replace(/[,;:]$/, ''));
     const line = words.join(' ');
@@ -113,8 +124,67 @@ export class FrameRenderer {
       out += `<path d="${d}" fill="${active ? palette.highlight : '#ffffff'}" stroke="${palette.ink}" stroke-width="${size * 0.2}" stroke-linejoin="round" paint-order="stroke"/>`;
       x += wW + space;
     });
-    return out + '</g>';
+    return tag + out + '</g>';
   }
+}
+
+// ---------- shots: how the camera frames the people in a dialogue scene ----------
+
+const SHOT_EASE = 0.35;
+function shotParams(sc, shot, target, L) {
+  const id = { s: 1, tx: 0, ty: 0, a: 1 };
+  if (!shot || shot === 'medium' || shot === 'two-shot') return id;
+  if (shot === 'insert' || shot === 'cutaway') return { ...id, a: 0 };
+  if (shot === 'wide' || shot === 'establishing') { const s = 0.82; return { s, tx: L.W / 2 * (1 - s), ty: L.feetY * (1 - s), a: 1 }; }
+  const chars = sc.characters;
+  const c = chars.find((x) => x.who === target) || (chars.length === 1 ? chars[0] : null);
+  if (!c) return id;
+  const x = L.charX[c.side] ?? L.W / 2;
+  const headY = L.feetY - 455 * L.charScale * (c.scale || 1);
+  if (shot === 'over-the-shoulder') {
+    const other = chars.find((o) => o !== c);
+    const s = 1.4;
+    const goal = other ? ((L.charX[other.side] ?? L.W / 2) < x ? L.W * 0.66 : L.W * 0.34) : L.W / 2;
+    return { s, tx: goal - s * x, ty: 990 - s * headY, a: 1 };
+  }
+  const s = shot === 'close-up' ? 1.7 : 1.45; // close-up, reaction
+  return { s, tx: L.W / 2 - s * x, ty: (shot === 'close-up' ? 1030 : 1000) - s * headY, a: 1 };
+}
+
+/** The framing at time t, eased from the shot before. */
+export function shotAt(sc, t, L) {
+  const shots = sc.shots || [];
+  let k = -1;
+  for (let i = 0; i < shots.length; i++) if (shots[i].at <= t) k = i;
+  const cur = k >= 0 ? shotParams(sc, shots[k].shot, shots[k].target, L) : shotParams(sc, null, null, L);
+  if (k < 0 || !Number.isFinite(shots[k].at)) return cur;
+  const prev = k > 0 ? shotParams(sc, shots[k - 1].shot, shots[k - 1].target, L) : shotParams(sc, null, null, L);
+  const u = easeInOutQ(clamp01((t - shots[k].at) / SHOT_EASE));
+  const mix = (a, b) => a + (b - a) * u;
+  return { s: mix(prev.s, cur.s), tx: mix(prev.tx, cur.tx), ty: mix(prev.ty, cur.ty), a: mix(prev.a, cur.a) };
+}
+const easeInOutQ = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+
+function nameTag(name, y, p, L) {
+  if (p <= 0) return '';
+  const size = 44;
+  const txt = String(name).toUpperCase();
+  const w = measure(txt, fonts.label, size) + 48, h = size * 1.4;
+  return `<g opacity="${p.toFixed(3)}" transform="translate(${L.W / 2},${y.toFixed(1)})">` +
+    `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${palette.ink}" fill-opacity="0.82"/>` +
+    `<path d="${linePath(txt, fonts.label, size, 0, size * 0.36, 'middle')}" fill="#ffffff"/></g>`;
+}
+
+/** A clear on-screen label while a dramatized (reconstructed) line is spoken. */
+function dramatizedTag(beat, t, L) {
+  const p = clamp01((t - beat.start + 0.15) / 0.2);
+  if (p <= 0) return '';
+  const size = 38, txt = 'DRAMATIZED';
+  const w = measure(txt, fonts.label, size) + 44, h = size * 1.45;
+  const x = L.W - 40 - w / 2, y = 370;
+  return `<g opacity="${p.toFixed(3)}" transform="translate(${x},${y})">` +
+    `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="10" fill="#b3342b" stroke="#ffffff" stroke-width="4"/>` +
+    `<path d="${linePath(txt, fonts.label, size, 0, size * 0.36, 'middle')}" fill="#ffffff"/></g>`;
 }
 
 function backdrop(sc, t, L) {
@@ -143,19 +213,33 @@ function title(sc, t, L) {
     outlinedText(lines, { size, x: L.W / 2, y: L.titleY, fill: palette.highlight, strokeWidth: size * 0.2, lineHeight: 1.0 }) + '</g>';
 }
 
-function character(c, sc, t, L) {
+function character(c, sc, t, L, beat) {
   if (t < c.at) return '';
   const p = Number.isFinite(c.at) ? clamp01((t - c.at) / 0.35) : 1;
   const x = L.charX[c.side] ?? L.W / 2;
   const scl = L.charScale * (c.scale || 1) * (p < 1 ? easeOutBack(p) : 1);
   const bob = Math.sin((t + c.seed) * Math.PI * 1.6) * 5;
-  const talking = c.bubbleAt != null && t >= c.bubbleAt && t < c.bubbleAt + 1.4;
-  const talk = talking ? Math.abs(Math.sin((t - c.bubbleAt) * 14)) : 0;
+  // the mouth moves only while this character's own recorded words are playing
+  const w = (c.speaks || []).find(([a, b]) => t >= a && t < b);
+  const talk = w ? Math.abs(Math.sin((t - w[0]) * 14 + 0.6)) : 0;
   const cyc = (t + c.seed * 2.3) % 3.4;
   const blink = cyc < 0.12 ? Math.sin((cyc / 0.12) * Math.PI) : 0;
   const flip = c.flip ?? (c.side === 'right');
-  const look = c.side === 'center' ? 0 : 1;
-  const body = drawCharacter(c.who, { mood: c.mood, pose: c.pose, talk, blink, look, t, holding: c.holding });
+  // expression and pose follow the line being spoken, or the reaction to it
+  let mood = c.mood, pose = c.pose;
+  if (beat && beat.speaker === c.who && t <= beat.end + 0.6) {
+    const m = EMOTIONS[beat.emotion]?.mood;
+    if (m && m !== 'default') mood = m;
+    if (beat.pose) pose = beat.pose;
+  } else if (beat?.reaction?.who === c.who && t <= beat.end + 0.8) {
+    mood = EMOTIONS[beat.reaction.emotion]?.mood || mood;
+    if (beat.reaction.pose) pose = beat.reaction.pose;
+  }
+  // eyes turn to whoever is talking
+  let look = c.side === 'center' ? 0 : 1;
+  const speaker = beat && beat.speaker !== NARRATOR && beat.speaker !== c.who ? sc.characters.find((o) => o.who === beat.speaker) : null;
+  if (speaker && c.side === 'center') look = speaker.side === 'left' ? -1 : 1;
+  const body = drawCharacter(c.look || c.who, { mood, pose, talk, blink, look, t, holding: c.holding });
   return `<g transform="translate(${x},${(L.feetY + bob).toFixed(1)}) scale(${(flip ? -scl : scl).toFixed(3)},${scl.toFixed(3)})">${body}</g>`;
 }
 

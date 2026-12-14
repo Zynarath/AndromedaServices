@@ -1,0 +1,63 @@
+{
+  "id": "hitler",
+  "name": "Adolf Hitler",
+  "type": "historical",
+  "status": "active",
+  "description": "Dictator of Nazi Germany, 1933-1945.",
+  "era": "1889-1945",
+  "appearance": {
+    "base": "hitler"
+  },
+  "references": [],
+  "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "en-ZA-LukeNeural",
+    "locale": "en-ZA",
+    "accent": "English stand-in voice (the original spoke German)",
+    "rate": "+2%",
+    "pitch": "-4%"
+  },
+  "pronunciation": [],
+  "personality": "Shown only through documented actions and words; never glamorized.",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "Lines are short and either sourced or clearly labelled as dramatized.",
+  "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note.",
+  "version": 1,
+  "created": 1797244019953,
+  "updated": 1797244019953,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019953,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "Adolf Hitler",
+        "type": "historical",
+        "status": "active",
+        "description": "Dictator of Nazi Germany, 1933-1945.",
+        "era": "1889-1945",
+        "appearance": {
+          "base": "hitler"
+        },
+        "references": [],
+        "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-ZA-LukeNeural",
+          "locale": "en-ZA",
+          "accent": "English stand-in voice (the original spoke German)",
+          "rate": "+2%",
+          "pitch": "-4%"
+        },
+        "pronunciation": [],
+        "personality": "Shown only through documented actions and words; never glamorized.",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "Lines are short and either sourced or clearly labelled as dramatized.",
+        "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note."
+      }
+    }
+  ]
+}

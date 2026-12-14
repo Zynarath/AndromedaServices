@@ -49,11 +49,15 @@ import org.json.JSONObject;
  */
 public class MainActivity extends Activity {
     static final String DEFAULT_REPO = "zynarath/AndromedaServices";
+    // "" keeps the script's own narrator (Jake on History With Jake); characters always keep their voices
     static final String[][] VOICES = {
+        {"", "The script's narrator (Jake)"},
         {"en-US-AndrewNeural", "Andrew (US, warm)"}, {"en-US-GuyNeural", "Guy (US, newsreader)"},
         {"en-US-ChristopherNeural", "Christopher (US, deep)"}, {"en-US-BrianNeural", "Brian (US, casual)"},
         {"en-US-AriaNeural", "Aria (US)"}, {"en-US-JennyNeural", "Jenny (US)"}, {"en-GB-RyanNeural", "Ryan (UK)"},
         {"en-GB-SoniaNeural", "Sonia (UK)"}, {"en-AU-WilliamNeural", "William (Australia)"},
+        {"en-AU-NatashaNeural", "Natasha (Australia)"}, {"en-GB-ThomasNeural", "Thomas (UK)"},
+        {"en-IE-ConnorNeural", "Connor (Ireland)"}, {"en-NZ-MitchellNeural", "Mitchell (New Zealand)"},
     };
 
     final ExecutorService io = Executors.newFixedThreadPool(3);
@@ -70,7 +74,7 @@ public class MainActivity extends Activity {
     // Make screen state
     LinearLayout runsBox;
     TextView runsNote;
-    String[] stories = {"ww2-start.json"};
+    String[] stories = {"munich-1938.json", "ww2-start.json"};
     final Map<Long, String> downloading = new HashMap<>();
     final Set<Long> failedDownload = new HashSet<>();
     boolean resumed;
@@ -179,7 +183,7 @@ public class MainActivity extends Activity {
         EditText notes = ui.field("Angle, jokes, things to include", true, false);
         card.addView(notes);
         card.addView(ui.label("Voice"));
-        Spinner voice = spinner(labels(VOICES), indexOfVoice(prefs.getString("voice", VOICES[0][0])));
+        Spinner voice = spinner(labels(VOICES), indexOfVoice(prefs.getString("narratorVoice", VOICES[0][0])));
         card.addView(voice);
         card.addView(ui.label("Or, with no topic, make a ready-made script"));
         Spinner story = spinner(stories, 0);
@@ -188,7 +192,7 @@ public class MainActivity extends Activity {
         go.setOnClickListener(v -> {
             String t = topic.getText().toString().trim();
             String voiceId = VOICES[voice.getSelectedItemPosition()][0];
-            prefs.edit().putString("voice", voiceId).putString("draftTopic", "").apply();
+            prefs.edit().putString("narratorVoice", voiceId).putString("draftTopic", "").apply();
             String storyName = stories.length > 0 ? stories[Math.max(0, story.getSelectedItemPosition())] : "ww2-start.json";
             start(t, storyName, notes.getText().toString().trim(), voiceId, go);
         });

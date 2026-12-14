@@ -1,0 +1,63 @@
+{
+  "id": "daladier",
+  "name": "Édouard Daladier",
+  "type": "historical",
+  "status": "active",
+  "description": "Prime Minister of France, 1938-1940; signed the Munich Agreement.",
+  "era": "1884-1970",
+  "appearance": {
+    "base": "daladier"
+  },
+  "references": [],
+  "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "en-CA-LiamNeural",
+    "locale": "en-CA",
+    "accent": "English stand-in voice (the original spoke French)",
+    "rate": "-4%",
+    "pitch": "-3%"
+  },
+  "pronunciation": [],
+  "personality": "Gruff, pragmatic, uneasy about Munich.",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "Blunt, tired, sardonic.",
+  "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note.",
+  "version": 1,
+  "created": 1797244019955,
+  "updated": 1797244019955,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019955,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "Édouard Daladier",
+        "type": "historical",
+        "status": "active",
+        "description": "Prime Minister of France, 1938-1940; signed the Munich Agreement.",
+        "era": "1884-1970",
+        "appearance": {
+          "base": "daladier"
+        },
+        "references": [],
+        "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-CA-LiamNeural",
+          "locale": "en-CA",
+          "accent": "English stand-in voice (the original spoke French)",
+          "rate": "-4%",
+          "pitch": "-3%"
+        },
+        "pronunciation": [],
+        "personality": "Gruff, pragmatic, uneasy about Munich.",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "Blunt, tired, sardonic.",
+        "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note."
+      }
+    }
+  ]
+}

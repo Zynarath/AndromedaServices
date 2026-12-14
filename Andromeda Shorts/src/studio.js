@@ -11,11 +11,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { FFMPEG } from './ffmpeg.js';
+import { checkStoryboard } from './storyboard.js';
+import { castReport, getCharacter } from './cast.js';
 
 export const PLATFORMS = { youtube: 'YouTube Shorts', tiktok: 'TikTok' };
 
-// Production job states, in order. "researching" is reserved: the writer doesn't collect
-// evidence separately yet.
+// Production job states, in order. "researching" is when Claude searches the web for sources
+// before writing (only for topics written by Claude).
 export const JOB_STATES = ['queued', 'researching', 'scripting', 'rendering', 'quality check', 'awaiting review',
   'approved', 'scheduled', 'publishing', 'published', 'failed', 'cancelled'];
 
@@ -23,8 +25,12 @@ export const REVIEW_ACTIONS = ['approve', 'request_changes', 'reject', 'defer'];
 
 export function defaultChannel() {
   return {
-    name: 'History',
-    niche: 'Cartoon history explainers: wars, empires, revolutions and turning points',
+    name: 'History With Jake',
+    // the preferred handle; whether it is free on each platform has to be checked by hand
+    handle: '@HistoryWithJake',
+    niche: 'Entertaining, research-backed history told through cinematic stories, hosted by Jake',
+    host: 'jake',
+    research: true,
     voice: '',
     notes: '',
     targetDuration: 60,
@@ -135,9 +141,10 @@ export function qualityCheck(dir, channel = defaultChannel()) {
   }
 
   const scenes = Array.isArray(story?.scenes) ? story.scenes : [];
-  const narrated = scenes.filter((s) => String(s.narration || '').trim()).length;
+  // a dialogue scene's captions come from its spoken lines
+  const narrated = scenes.filter((s) => String(s.narration || '').trim() || (Array.isArray(s.beats) && s.beats.some((b) => String(b.text || '').trim()))).length;
   add('captions', 'Captions present', scenes.length && narrated === scenes.length ? 'pass' : 'fail',
-    scenes.length ? `Burned in from the narration of ${narrated}/${scenes.length} scenes` : 'No storyboard');
+    scenes.length ? `Burned in from the spoken words of ${narrated}/${scenes.length} scenes` : 'No storyboard');
 
   const th = pngSize(path.join(dir, 'thumbnail.png'));
   add('thumbnail', 'Thumbnail', th ? (th.width * 16 === th.height * 9 ? 'pass' : 'warn') : 'fail', th ? `${th.width}×${th.height}` : 'thumbnail.png is missing');
@@ -153,13 +160,38 @@ export function qualityCheck(dir, channel = defaultChannel()) {
     !upload ? 'upload.json is missing' : metaProblems.length ? metaProblems.join(', ') : `${meta.tags.length} tags, ${meta.hashtags.length} hashtags`);
 
   const sources = (upload?.sources?.length ? upload.sources : story?.sources) || [];
-  add('sources', 'Sources attached', sources.length ? 'pass' : 'warn', sources.length ? `${sources.length} source note(s)` : 'No sources: check the facts yourself');
+  const researched = Array.isArray(story?.research?.sources) ? story.research.sources.length : 0;
+  add('sources', 'Sources attached', sources.length || researched ? 'pass' : 'warn',
+    sources.length || researched ? [researched ? `${researched} researched source(s)` : '', sources.length ? `${sources.length} source note(s)` : ''].filter(Boolean).join(', ') : 'No sources: check the facts yourself');
 
   add('destinations', 'Destination chosen', meta.destinations.length ? 'pass' : 'fail',
     meta.destinations.length ? meta.destinations.map((d) => PLATFORMS[d]).join(', ') : 'Pick at least one platform');
 
   add('disclosure', 'AI-content disclosure', channel.aiDisclosure ? 'pass' : 'warn',
     channel.aiDisclosure ? 'The AI-generated content label will be set when posting' : 'Turned off in channel settings: check each platform\'s rules');
+
+  // characters, voices and dialogue (see cast.js): unknown speakers, missing voices, looks that
+  // drift from the profile, unsourced facts and dramatized lines that are not labelled
+  let report = [], dialogue = 0;
+  try {
+    const checked = checkStoryboard(story || {}).story;
+    report = castReport(checked);
+    dialogue = checked.scenes.reduce((n, sc) => n + (sc.beats || []).filter((b) => b.text).length, 0);
+  } catch (e) { report = [{ level: 'fail', check: 'speakers', text: `The storyboard can't be read: ${e.message}` }]; }
+  const group = (check, label, okText) => {
+    const items = report.filter((r) => r.check === check);
+    const status = items.some((r) => r.level === 'fail') ? 'fail' : items.length ? 'warn' : 'pass';
+    add(check, label, status, items.length ? items.map((r) => r.text).slice(0, 8).join('; ') + (items.length > 8 ? ` (+${items.length - 8} more)` : '') : okText);
+  };
+  group('speakers', 'Speakers known', dialogue ? `${dialogue} line(s), every speaker is in the character library` : 'Narration only');
+  group('voices', 'Voices mapped', dialogue ? 'Every speaker has a voice' : 'The narrator voice');
+  group('continuity', 'Character continuity', 'Characters drawn from their profiles');
+  group('dramatization', 'Dramatized lines labelled', dialogue ? 'Quotes are sourced and reconstructions are labelled' : 'No character dialogue');
+  const srcIssues = report.filter((r) => r.check === 'sources' && !/^No research or sources/.test(r.text));
+  if (srcIssues.length) {
+    const c = checks.find((x) => x.id === 'sources');
+    if (c) { c.status = c.status === 'pass' ? 'warn' : c.status; c.detail += `; ${srcIssues.map((r) => r.text).join('; ')}`; }
+  }
 
   const notes = upload?.warnings || [];
   add('storyboard', 'Storyboard problems', notes.length ? 'warn' : 'pass', notes.length ? notes.join('; ') : 'None');
@@ -248,8 +280,12 @@ export class Studio {
   updateChannel(body) {
     const c = { ...this.data.channel };
     const str = (k, max) => { if (body[k] !== undefined) c[k] = String(body[k]).slice(0, max).trim(); };
-    str('name', 60); str('niche', 300); str('voice', 60); str('notes', 1000); str('reviewer', 60);
+    str('name', 60); str('niche', 300); str('voice', 60); str('notes', 1000); str('reviewer', 60); str('handle', 40); str('host', 41);
     if (!c.name) throw new HttpError(400, 'The channel needs a name');
+    if (c.handle && !/^@?[A-Za-z0-9._]{2,30}$/.test(c.handle)) throw new HttpError(400, 'A handle uses letters, numbers, dots and underscores');
+    if (c.handle && !c.handle.startsWith('@')) c.handle = '@' + c.handle;
+    if (c.host && !getCharacter(c.host)) throw new HttpError(400, `No character "${c.host}" in the library`);
+    if (body.research !== undefined) c.research = !!body.research;
     if (body.targetDuration !== undefined) {
       const n = Math.round(+body.targetDuration);
       if (!(n >= 15 && n <= 180)) throw new HttpError(400, 'Target duration: 15 to 180 seconds');

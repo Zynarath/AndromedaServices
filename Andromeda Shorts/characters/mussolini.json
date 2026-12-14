@@ -1,0 +1,63 @@
+{
+  "id": "mussolini",
+  "name": "Benito Mussolini",
+  "type": "historical",
+  "status": "active",
+  "description": "Fascist dictator of Italy, 1922-1943.",
+  "era": "1883-1945",
+  "appearance": {
+    "base": "mussolini"
+  },
+  "references": [],
+  "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "en-US-GuyNeural",
+    "locale": "en-US",
+    "accent": "English stand-in voice (the original spoke Italian)",
+    "rate": "+4%",
+    "pitch": "-2%"
+  },
+  "pronunciation": [],
+  "personality": "Bombastic, vain, theatrical.",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "Loud and declarative.",
+  "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note.",
+  "version": 1,
+  "created": 1797244019954,
+  "updated": 1797244019954,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019954,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "Benito Mussolini",
+        "type": "historical",
+        "status": "active",
+        "description": "Fascist dictator of Italy, 1922-1943.",
+        "era": "1883-1945",
+        "appearance": {
+          "base": "mussolini"
+        },
+        "references": [],
+        "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-US-GuyNeural",
+          "locale": "en-US",
+          "accent": "English stand-in voice (the original spoke Italian)",
+          "rate": "+4%",
+          "pitch": "-2%"
+        },
+        "pronunciation": [],
+        "personality": "Bombastic, vain, theatrical.",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "Loud and declarative.",
+        "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note."
+      }
+    }
+  ]
+}

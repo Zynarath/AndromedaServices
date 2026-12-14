@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.2.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.3.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
@@ -10,7 +10,12 @@ Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, ph
   goes, fat invasion arrows, dashed front lines, map labels, and big-headed cartoon people
   (Hitler, Stalin, Chamberlain, Churchill, soldiers, kings...) with speech bubbles, blinking
   and talking
-- **The voice-over**: a natural text-to-speech narrator, plus pops, whooshes and thuds
+- **Characters who talk to each other**: a host, **Jake** (History With Jake), and a library of
+  reusable characters, each with their own look, voice, accent and personality, kept the same in
+  every episode. Scenes can be conversations with pauses, reactions and camera shots
+- **The voice-over**: natural text-to-speech voices, one per character, plus pops, whooshes and thuds
+- **Research**: Claude searches the web first, and every quote is cited or clearly labelled as
+  dramatized (see [`CHARACTERS.md`](CHARACTERS.md))
 - **Captions**: big outlined words that light up yellow as each word is spoken
 - **A thumbnail**: the 1080×1920 cover for Shorts and TikTok
 - **Title, description, tags and hashtags**, in `upload.txt` to copy and paste
@@ -20,16 +25,18 @@ Every animation is tied to a word of the script: an arrow starts moving when the
 
 An example made with it, the start of World War 2: the video, thumbnail and upload text are in
 [`examples/ww2-start/`](examples/ww2-start/), made from [`stories/ww2-start.json`](stories/ww2-start.json).
+A History With Jake episode with characters talking to each other, the Munich Agreement of 1938:
+[`examples/munich-1938/`](examples/munich-1938/), from [`stories/munich-1938.json`](stories/munich-1938.json).
 
 ## How it works
 
-1. **Script** (`src/writer.js`): Claude writes a *storyboard* from your topic: the narration
+1. **Research and script** (`src/writer.js`): Claude searches the web for sources, then writes a *storyboard* from your topic: the narration
    split into scenes, and for each scene the map view, which countries get which colour,
    arrows, labels, characters and what they say, plus the title, description, tags and
    thumbnail text. You can read and edit it before the video is made. This is the only step
    that needs an Anthropic API key (about 5–10 cents a script).
-2. **Voice** (`src/voice.js`): each scene is read by Microsoft Edge's online voices (free, no key),
-   which also say exactly when each word is spoken.
+2. **Voice** (`src/voice.js`, `src/cast.js`): each line is read by Microsoft Edge's online voices
+   (free, no key) in its speaker's voice, which also say exactly when each word is spoken.
 3. **Timeline** (`src/timeline.js`): scenes, camera moves, colour changes, arrows, bubbles and
    captions are placed on those word times.
 4. **Pictures** (`src/map.js`, `src/characters.js`, `src/frame.js`): everything is drawn as vector
@@ -47,17 +54,22 @@ Other eras use modern borders for now; add shapes to that file for more.
 
 - **Overview**: what's being made, what waits for review, the next schedule slots, recent
   activity and whether the renderer, Claude and the platforms are ready.
+- **Characters**: the character library: search, create, edit (every save is a new version),
+  duplicate, archive; each one's reference pictures, expressions and poses, a voice preview,
+  personality, relationships and the videos they appear in. See [`CHARACTERS.md`](CHARACTERS.md).
 - **Ideas & Topics**: add topics or let Claude suggest some (marked *not researched*); near
   duplicates of your topics and recent videos are flagged and need a reason to keep. Queue,
   defer, reject (with a reason) or remove them.
-- **Production Queue**: every job with its stage (queued, scripting, rendering, quality check,
+- **Production Queue**: every job with its stage (queued, researching, scripting, rendering, quality check,
   awaiting review, failed, cancelled), progress, attempts and errors; Cancel and Retry.
 - **Review & Approval**: the exact video and thumbnail, the script and sources, the editable
   title, description, hashtags, tags and destinations, the automated checks, and Approve,
   Request changes, Reject, Defer or Regenerate.
 - **Schedule** (agenda and calendar), **Published**, **Analytics** and **Channel Settings**
-  (one history channel: voice, style notes, target length, daily times, destinations).
-- **New video**: the original topic → video form, the ready-made scripts and the script editor.
+  (one channel, History With Jake: handle, host, research, voice, style notes, target length,
+  daily times, destinations).
+- **New video**: the original topic → video form, the ready-made scripts, the script editor and
+  a dialogue editor (speaker, emotion, pauses, camera, sources, dramatized) that keeps it in step.
 
 **Nothing is published without your approval.** An approval is for one exact version: the hashes
 of the video, thumbnail, script and publishing details. Any change afterwards (an edit, a new
@@ -167,7 +179,9 @@ The web app only answers on this device. To use it from your phone over Wi-Fi, s
 
 ## Storyboards
 
-A storyboard is JSON; `stories/ww2-start.json` uses every feature. A scene looks like this:
+A storyboard is JSON; `stories/ww2-start.json` uses every map feature and `stories/munich-1938.json`
+shows dialogue between characters (`beats`, explained in [`CHARACTERS.md`](CHARACTERS.md)). A
+narrated scene looks like this:
 
 ```json
 {
@@ -192,10 +206,13 @@ A storyboard is JSON; `stories/ww2-start.json` uses every feature. A scene looks
   `Czechoslovakia`, `Yugoslavia`, `German-occupied Poland`, ...).
 - `on`: the word that starts the animation (or a number of seconds into the scene).
 - A scene with `"background": "#e6d3ae"` instead of a map shows the characters on a backdrop.
-- People are in `src/characters.js` (`roster`). Moods: neutral, happy, angry, smug, worried, sad,
-  shocked. Poses: idle, point, fist, wave, shrug, cheer, hips.
+- People are characters from the library (`characters/`, by id) or the built-in figures in
+  `src/characters.js`. Moods: neutral, happy, excited, curious, thoughtful, serious, worried, sad,
+  angry, smug, shocked. Poses: idle, point, fist, wave, shrug, cheer, hips, hold.
 - Optional: `title` (big text), `date` (the tag at the top), `thumbnail: { text, scene }`,
-  `voice`, `rate` (`+10%`), `music` (a file you put in `assets/music/`, played quietly).
+  `narrator` (a character id, e.g. `jake`), `voice` (for stories without a narrator character),
+  `rate` (`+10%`), `music` (a file you put in `assets/music/`, played quietly under the voices),
+  `research` (sources and facts that lines cite).
 
 ## Coming next
 
@@ -205,7 +222,9 @@ The plan is to make and upload several videos a day, to several accounts, by its
 - [ ] Publish approved videos to YouTube (YouTube Data API, one sign-in per channel) and TikTok
       (Content Posting API, needs an approved developer app), only through the approval gate
 - [ ] A worker that makes queued topics and publishes approved slots on time, by itself
-- [ ] Research before scripting (collected sources), and analytics from the platforms
+- [x] Characters: Jake as host, a reusable character library, multi-character dialogue, web
+      research with cited sources and labelled dramatization (1.3.0)
+- [ ] Analytics from the platforms
 - [ ] More channels (designed for, not built: one history channel for now)
 - [ ] More historical borders (Rome, Napoleon, World War 1, the Cold War) and more characters
 - [ ] Background music and more sound effects

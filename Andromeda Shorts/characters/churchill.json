@@ -1,0 +1,63 @@
+{
+  "id": "churchill",
+  "name": "Winston Churchill",
+  "type": "historical",
+  "status": "active",
+  "description": "British politician; critic of appeasement, Prime Minister from May 1940.",
+  "era": "1874-1965",
+  "appearance": {
+    "base": "churchill"
+  },
+  "references": [],
+  "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "en-GB-ThomasNeural",
+    "locale": "en-GB",
+    "accent": "British English",
+    "rate": "-10%",
+    "pitch": "-8%"
+  },
+  "pronunciation": [],
+  "personality": "Defiant, dramatic, witty, relentless.",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "Slow, rolling, rhetorical; long pauses before the punchline.",
+  "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note.",
+  "version": 1,
+  "created": 1797244019953,
+  "updated": 1797244019953,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019953,
+      "note": "Created from the built-in roster",
+      "data": {
+        "name": "Winston Churchill",
+        "type": "historical",
+        "status": "active",
+        "description": "British politician; critic of appeasement, Prime Minister from May 1940.",
+        "era": "1874-1965",
+        "appearance": {
+          "base": "churchill"
+        },
+        "references": [],
+        "continuity": "The classic cartoon look from the built-in roster; keep it the same in every episode.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-GB-ThomasNeural",
+          "locale": "en-GB",
+          "accent": "British English",
+          "rate": "-10%",
+          "pitch": "-8%"
+        },
+        "pronunciation": [],
+        "personality": "Defiant, dramatic, witty, relentless.",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "Slow, rolling, rhetorical; long pauses before the punchline.",
+        "performance": "Real person: every line is a sourced quote (sourceRefs/factRefs) or marked as dramatized with a note."
+      }
+    }
+  ]
+}

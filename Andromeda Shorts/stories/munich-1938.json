@@ -1,0 +1,125 @@
+{
+  "topic": "The Munich Agreement, 1938",
+  "title": "The Piece of Paper That Didn't Stop WW2",
+  "description": "In 1938 Britain and France gave Hitler part of Czechoslovakia for a promise of peace. Jake follows the deal from the radio broadcast to the cheering crowds, and to Prague six months later.\n\nQuotes from Chamberlain and Churchill are real and sourced; Daladier's line is a reconstruction of a well-known but unverified anecdote, and Alf is a fictional Londoner. Both are labelled on screen.",
+  "tags": ["munich agreement", "1938", "chamberlain", "peace for our time", "appeasement", "churchill", "ww2", "history", "history with jake", "czechoslovakia"],
+  "hashtags": ["history", "ww2", "historywithjake", "historyshorts", "appeasement"],
+  "narrator": "jake",
+  "rate": "+10%",
+  "thumbnail": {
+    "text": "Peace for our time?",
+    "scene": 3,
+    "characters": [
+      { "who": "chamberlain", "mood": "smug", "pose": "wave", "holding": "paper" },
+      { "who": "jake", "mood": "worried", "pose": "shrug" }
+    ]
+  },
+  "research": {
+    "summary": "At Munich on 29-30 September 1938 Britain, France, Italy and Germany agreed that Germany would occupy the Sudetenland of Czechoslovakia; Czechoslovakia was not party to the talks. Chamberlain called it 'peace for our time'. Germany occupied the rest of the Czech lands on 15 March 1939, and war came on 1-3 September 1939.",
+    "sources": [
+      { "id": "s1", "title": "Munich Agreement (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Munich_Agreement" },
+      { "id": "s2", "title": "Neville Chamberlain (Wikipedia): the broadcast of 27 September 1938", "url": "https://en.wikipedia.org/wiki/Neville_Chamberlain" },
+      { "id": "s3", "title": "Peace for our time (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Peace_for_our_time" },
+      { "id": "s4", "title": "International Churchill Society: The Munich Agreement, House of Commons, 5 October 1938", "url": "https://winstonchurchill.org/resources/speeches/1930-1938-the-wilderness/the-munich-agreement/" },
+      { "id": "s5", "title": "German occupation of Czechoslovakia (Wikipedia)", "url": "https://en.wikipedia.org/wiki/German_occupation_of_Czechoslovakia" },
+      { "id": "s6", "title": "Édouard Daladier (Wikipedia)", "url": "https://en.wikipedia.org/wiki/%C3%89douard_Daladier" }
+    ],
+    "facts": [
+      { "id": "f1", "claim": "In September 1938 Hitler demanded the Sudetenland, the German-speaking border areas of Czechoslovakia, and threatened war.", "sourceIds": ["s1"], "kind": "fact" },
+      { "id": "f2", "claim": "Czechoslovakia had a population of about 15 million.", "sourceIds": ["s1"], "kind": "fact" },
+      { "id": "f3", "claim": "The agreement was signed in Munich in the early hours of 30 September 1938 by Germany, Britain, France and Italy; Czechoslovakia was not invited to the talks.", "sourceIds": ["s1"], "kind": "fact" },
+      { "id": "f4", "claim": "German troops occupied Bohemia and Moravia on 15 March 1939.", "sourceIds": ["s5"], "kind": "fact" },
+      { "id": "f5", "claim": "Daladier is said to have muttered about the cheering crowds on his return to Paris; the anecdote is widely repeated but unverified.", "sourceIds": ["s6"], "kind": "inference" },
+      { "id": "f6", "claim": "Germany invaded Poland on 1 September 1939, less than a year after Munich.", "sourceIds": ["s1"], "kind": "fact" }
+    ]
+  },
+  "scenes": [
+    {
+      "title": "Peace for our time?",
+      "background": "#e9d6b0",
+      "date": "September 1938",
+      "beats": [
+        { "speaker": "jake", "text": "September 1938. Europe is one bad week away from war.", "emotion": "suspense", "shot": "medium", "onScreen": true, "factRefs": ["f1"] },
+        { "speaker": "jake", "text": "And one man thinks he can stop it with a piece of paper.", "emotion": "humour", "pose": "point", "pauseBeforeMs": 250, "onScreen": true }
+      ]
+    },
+    {
+      "map": {
+        "view": { "center": [14.8, 49.8], "span": 13 },
+        "colors": { "Germany": "germany", "Austria": "germany", "Czechoslovakia": "czech", "Poland": "poland" },
+        "labels": [ { "text": "Sudetenland", "at": [13.2, 50.6], "on": "Sudetenland" }, { "text": "Czechoslovakia", "at": [16.2, 49.4], "on": "Czechoslovakia" } ],
+        "arrows": [ { "from": [12.2, 51.3], "to": [14.2, 50.4], "color": "germany", "on": "force" } ]
+      },
+      "beats": [
+        { "text": "Hitler wants the Sudetenland, the German-speaking edge of Czechoslovakia.", "emotion": "serious", "factRefs": ["f1"] },
+        { "text": "And he says he'll take it by force.", "emotion": "concern", "factRefs": ["f1"] }
+      ]
+    },
+    {
+      "background": "#d9c7a4",
+      "characters": [ { "who": "chamberlain", "side": "left", "mood": "worried" }, { "who": "jake", "side": "right", "mood": "curious" } ],
+      "beats": [
+        { "speaker": "jake", "text": "Britain's Prime Minister, Neville Chamberlain, goes on the radio.", "emotion": "curious", "shot": "two-shot", "factRefs": ["f1"] },
+        { "speaker": "chamberlain", "text": "A quarrel in a far away country, between people of whom we know nothing.", "emotion": "concern", "shot": "close-up", "sourceRefs": ["s2"], "kind": "quote", "pauseBeforeMs": 200 },
+        { "reaction": { "who": "jake", "emotion": "concern", "pose": "shrug" }, "shot": "reaction", "holdMs": 700 },
+        { "speaker": "jake", "text": "That far away country had nearly fifteen million people in it.", "emotion": "serious", "shot": "over-the-shoulder", "factRefs": ["f2"] }
+      ]
+    },
+    {
+      "date": "30 September 1938",
+      "map": {
+        "view": { "center": [13.5, 49.4], "span": 12 },
+        "changes": [ { "on": "hand", "colors": { "Sudetenland": "germany" } } ],
+        "labels": [ { "text": "Munich", "at": [11.58, 48.14], "on": "Munich" } ]
+      },
+      "beats": [
+        { "text": "In Munich, Britain, France, Italy and Germany agree to hand Hitler the Sudetenland.", "emotion": "serious", "factRefs": ["f3"] },
+        { "text": "Czechoslovakia isn't even invited to the table.", "emotion": "humour", "pauseBeforeMs": 200, "factRefs": ["f3"] }
+      ]
+    },
+    {
+      "background": "#e6d3ae",
+      "characters": [ { "who": "chamberlain", "side": "left", "mood": "happy", "holding": "paper" }, { "who": "alf", "side": "right", "mood": "happy" } ],
+      "beats": [
+        { "speaker": "chamberlain", "text": "I believe it is peace for our time.", "emotion": "proud", "pose": "wave", "shot": "medium", "sourceRefs": ["s3"], "kind": "quote" },
+        { "speaker": "alf", "text": "Peace! You hear that? No war for my boy!", "emotion": "excited", "pose": "cheer", "shot": "reaction", "isDramatized": true, "dramatizationNote": "Alf is a fictional Londoner standing in for the cheering crowds; his words are invented.", "pauseBeforeMs": 150 }
+      ]
+    },
+    {
+      "background": "#d7c9b0",
+      "characters": [ { "who": "daladier", "side": "left", "mood": "serious" }, { "who": "jake", "side": "right" } ],
+      "beats": [
+        { "speaker": "jake", "text": "In Paris, crowds cheer the French leader, Édouard Daladier. He is less impressed.", "emotion": "humour", "shot": "two-shot", "factRefs": ["f5"] },
+        { "speaker": "daladier", "text": "The fools. They don't know what they're cheering for.", "emotion": "serious", "shot": "close-up", "isDramatized": true, "dramatizationNote": "Reconstructed from a widely repeated but unverified anecdote that Daladier muttered about the crowds; not an exact quote.", "factRefs": ["f5"], "pauseBeforeMs": 250 }
+      ]
+    },
+    {
+      "background": "#cfc3ad",
+      "characters": [ { "who": "churchill", "side": "center", "mood": "serious" } ],
+      "beats": [
+        { "speaker": "jake", "text": "Winston Churchill tells Parliament what he thinks.", "emotion": "suspense", "onScreen": false },
+        { "speaker": "churchill", "text": "We have sustained a total and unmitigated defeat.", "emotion": "serious", "shot": "close-up", "pose": "fist", "sourceRefs": ["s4"], "kind": "quote", "pauseBeforeMs": 300, "pauseAfterMs": 300 }
+      ]
+    },
+    {
+      "date": "March 1939",
+      "map": {
+        "view": { "center": [15.2, 49.7], "span": 12 },
+        "changes": [ { "on": "Prague", "colors": { "Bohemia and Moravia": "germany" } } ],
+        "labels": [ { "text": "Prague", "at": [14.42, 50.08], "on": "Prague" } ],
+        "arrows": [ { "from": [12.6, 50.9], "to": [14.3, 50.1], "color": "germany", "on": "marches" } ]
+      },
+      "beats": [
+        { "text": "Six months later, Hitler marches into Prague and takes the rest of the Czech lands.", "emotion": "serious", "factRefs": ["f4"] }
+      ]
+    },
+    {
+      "background": "#e9d6b0",
+      "characters": [ { "who": "jake", "side": "center" } ],
+      "beats": [
+        { "speaker": "jake", "text": "Peace for our time lasted less than a year.", "emotion": "reflective", "shot": "close-up", "factRefs": ["f6"] },
+        { "speaker": "jake", "text": "So, would you have signed it?", "emotion": "curious", "shot": "medium", "pose": "point", "pauseBeforeMs": 400 }
+      ]
+    }
+  ]
+}

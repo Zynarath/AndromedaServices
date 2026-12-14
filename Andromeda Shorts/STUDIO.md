@@ -13,10 +13,10 @@ Idea → Research → Script → Render → QA → Awaiting review → Approved 
 | Step | Built? | Where |
 |---|---|---|
 | Idea | Yes | Ideas & Topics: added by you, or suggested by Claude (`suggestTopics` in `writer.js`) |
-| Research | **No**: shown as "Not automated yet". Topics stay *not researched*; a script's `sources` are the writer's own notes | — |
+| Research | Yes, for topics Claude writes (Channel Settings → research). The job is *researching* while Claude searches the web; only pages the search returned are kept, facts must cite them, and the topic becomes *researched*. If it fails the script is still written, with a warning | `researchTopic` in `writer.js` ([`CHARACTERS.md`](CHARACTERS.md)) |
 | Script | Yes | `writeStoryboard` (Claude) |
 | Render | Yes | `makeVideo` (voice, frames, ffmpeg) |
-| QA | Yes | `qualityCheck` in `studio.js` (ffprobe for the video and sound) |
+| QA | Yes | `qualityCheck` in `studio.js` (ffprobe for the video and sound; speakers, voices, character continuity, dramatization labels and sources from `castReport` in `cast.js`) |
 | Awaiting review | Yes | every finished render lands here; nothing is published automatically |
 | Approved | Yes | only by an explicit Approve, recorded with the reviewer, time and exact version |
 | Scheduled | Yes | slots can be reserved for any video; only approved ones are publishable |
@@ -48,8 +48,10 @@ Kept in `data/studio.json` (`SHORTS_DATA`), written atomically. Finished videos 
 `output/<folder>/` as before (`video.mp4`, `thumbnail.png`, `storyboard.json`, `upload.json`,
 `upload.txt`); edits to the publishing details are written to `upload.json` and `upload.txt`.
 
-- `channel`: name, niche, voice, style notes, target duration, daily times, destinations,
-  reviewer, AI-content label.
+- `channel`: name, handle (`@HistoryWithJake` by default; whether it is free on each platform is
+  checked by hand), niche, host (a character id, `jake`), research on/off, voice (for stories
+  without a host), style notes, target duration, daily times, destinations, reviewer, AI-content label.
+- `jobs[]` also keep the `research` dossier they collected, so a retry doesn't search again.
 - `topics[]`: id, title, rationale, notes, priority 1–5, source (manual / suggested), research
   (`not researched`), status (idea, queued, made, deferred, rejected), duplicate override
   reason, history.
@@ -85,8 +87,19 @@ All JSON. Errors are `{ error, ... }` with a 4xx/5xx status.
 | `GET /api/videos/:folder/review` | The review package: details, storyboard, checks, state, history, slots |
 | `POST /api/videos/:folder/review` | `{ action: approve / request_changes / reject / defer, reason, version, acknowledgeWarnings }` |
 | `PATCH /api/videos/:folder` | Edit title, description, tags, hashtags, destinations (withdraws an approval) |
-| `POST /api/videos/:folder/regenerate` | A new job from this script, an edited `storyboard`, or `rewrite: true` (Claude) |
+| `POST /api/videos/:folder/regenerate` | A new job from this script, an edited `storyboard`, or `rewrite: true` (Claude); `refreshCast: true` uses the latest character versions |
 | `DELETE /api/videos/:folder` | Deletes the video and its unpublished slots |
+| `GET /api/characters?q=&type=&archived=1` | The character library (summaries, with how many videos each is in) |
+| `GET /api/characters/options` | Types, emotions, shots, every look option, base figures and voices |
+| `POST /api/characters` | Create (409 if the id exists, 400 on a bad look or voice) |
+| `GET /api/characters/:id` | One character with its versions and the videos it appears in |
+| `PUT /api/characters/:id` | Save a new version (`note` goes in the history; no change, no version) |
+| `POST /api/characters/:id/duplicate`, `/archive`, `/restore` | `duplicate` takes `name` |
+| `GET /api/characters/:id/preview.png?mood=&pose=&version=&size=` | The character drawn as a PNG |
+| `POST /api/characters/preview` | `{ appearance, mood, pose }` drawn as a PNG (the editor's live preview) |
+| `GET /api/characters/:id/voice?emotion=&text=` | A sample line in the character's voice (needs the internet) |
+| `POST /api/characters/:id/references` | `{ data: data:image/...;base64, caption, note }` adds a reference image (new version) |
+| `GET /api/characters/:id/ref/:file` | A reference image |
 | `GET /api/schedule`, `POST /api/schedule` | Slots with their state; add one per destination, at `at` or the next free daily time |
 | `DELETE /api/schedule/:id` | Removes a slot |
 | `POST /api/schedule/:id/publish` | The gate: 409 unless approved; 501 while no platform is connected |
@@ -108,10 +121,6 @@ Posting API (an approved developer app; unaudited apps can only post privately).
   On success `publish()` records `{ key, slot, folder, version, destination, externalId, url, at, status }`
   in `published[]`; a retry with the same key returns that record instead of posting again.
 - A worker that, every minute, publishes due slots through `publish()` and marks failures for retry.
-
-**Research** (between Idea and Script): `POST /api/topics/:id/research` collects sources
-(with links) into the topic; the topic shows *researched* only once evidence is saved, and the
-writer gets those sources.
 
 **Analytics**: `GET /api/analytics` →
 `{ available, updated, metrics: [{ folder, destination, views, likes, comments, shares, retention, source, updated }] }`,

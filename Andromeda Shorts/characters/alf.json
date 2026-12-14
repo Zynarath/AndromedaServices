@@ -1,0 +1,77 @@
+{
+  "id": "alf",
+  "name": "Alf the newspaper seller",
+  "type": "fictional",
+  "status": "active",
+  "description": "A fictional London newspaper seller who stands for ordinary people hearing the news. Not a real person.",
+  "era": "1930s London",
+  "appearance": {
+    "base": "peasant",
+    "mustache": "small",
+    "hat": "flatcap",
+    "hairColor": "#7a5a3a",
+    "outfit": "#6e6455",
+    "trousers": "#4a4339",
+    "hatColor": "#5b5247",
+    "mustacheColor": "#7a5a3a"
+  },
+  "references": [],
+  "continuity": "Flat cap, small moustache, worn brown coat. Always fictional: every line is dramatized.",
+  "voice": {
+    "provider": "edge-tts",
+    "id": "en-GB-OliverNeural",
+    "locale": "en-GB",
+    "accent": "London English",
+    "rate": "+4%",
+    "pitch": "+2%"
+  },
+  "pronunciation": [],
+  "personality": "Chatty, sceptical, funny, worried about his son.",
+  "motivations": "",
+  "relationships": [],
+  "speakingStyle": "Quick, informal, a bit of London slang; never a caricature.",
+  "performance": "Reacts like a member of the public would. Always labelled as a dramatized character.",
+  "version": 1,
+  "created": 1797244019961,
+  "updated": 1797244019961,
+  "versions": [
+    {
+      "version": 1,
+      "at": 1797244019961,
+      "note": "Created as an example fictional character",
+      "data": {
+        "name": "Alf the newspaper seller",
+        "type": "fictional",
+        "status": "active",
+        "description": "A fictional London newspaper seller who stands for ordinary people hearing the news. Not a real person.",
+        "era": "1930s London",
+        "appearance": {
+          "base": "peasant",
+          "mustache": "small",
+          "hat": "flatcap",
+          "hairColor": "#7a5a3a",
+          "outfit": "#6e6455",
+          "trousers": "#4a4339",
+          "hatColor": "#5b5247",
+          "mustacheColor": "#7a5a3a"
+        },
+        "references": [],
+        "continuity": "Flat cap, small moustache, worn brown coat. Always fictional: every line is dramatized.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-GB-OliverNeural",
+          "locale": "en-GB",
+          "accent": "London English",
+          "rate": "+4%",
+          "pitch": "+2%"
+        },
+        "pronunciation": [],
+        "personality": "Chatty, sceptical, funny, worried about his son.",
+        "motivations": "",
+        "relationships": [],
+        "speakingStyle": "Quick, informal, a bit of London slang; never a caricature.",
+        "performance": "Reacts like a member of the public would. Always labelled as a dramatized character."
+      }
+    }
+  ]
+}
