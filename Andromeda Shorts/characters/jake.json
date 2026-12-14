@@ -3,7 +3,7 @@
   "name": "Jake",
   "type": "host",
   "status": "active",
-  "description": "The host of History With Jake. A young man with long, wavy, sunlit blonde hair and clear blue eyes who tells history as cinematic stories, steps into scenes, asks the questions the audience is thinking and reacts to what happens.",
+  "description": "The host and narrator of History With Jake: a voice, never on screen. He tells history as cinematic stories, asks the questions the audience is thinking and reacts to what happens, while the maps and the historical people fill the picture.",
   "era": "Today",
   "appearance": {
     "base": "person",
@@ -46,9 +46,9 @@
   "relationships": [],
   "speakingStyle": "Conversational and clear. Opens with a hook, uses short punchy sentences mixed with longer ones, asks the audience questions, uses dry humour sparingly, and slows down for serious moments. Says \"we know\" for facts, \"probably\" or \"historians think\" for inference, and flags reconstructions.",
   "performance": "Range: wonder, excitement, suspense, concern, empathy, dry humour, reflection and quiet seriousness. Reacts with a look or a short line rather than overacting. Hosts and narrates, but can stand in a scene, ask a historical figure a question, or react to what they say.",
-  "version": 2,
+  "version": 3,
   "created": 1797244019951,
-  "updated": 1797244331233,
+  "updated": 1797245798088,
   "versions": [
     {
       "version": 1,
@@ -107,6 +107,59 @@
         "type": "host",
         "status": "active",
         "description": "The host of History With Jake. A young man with long, wavy, sunlit blonde hair and clear blue eyes who tells history as cinematic stories, steps into scenes, asks the questions the audience is thinking and reacts to what happens.",
+        "era": "Today",
+        "appearance": {
+          "base": "person",
+          "hair": "wavy-long",
+          "skin": "#f1c39a",
+          "hairColor": "#eec35a",
+          "hairHighlight": "#fbe7a1",
+          "eyeColor": "#3f8ee0",
+          "outfit": "#7b4a2b",
+          "shirt": "#efe5cf",
+          "trousers": "#4f3d2c",
+          "buttons": "#c9a043",
+          "strap": "#5a3720",
+          "defaultMood": "happy"
+        },
+        "references": [
+          {
+            "file": "jake/reference.png",
+            "caption": "Official reference: the History With Jake profile picture",
+            "note": "Use the face, hair, eyes and outfit as the approved look. The logo and the \"History With Jake\" lettering are part of the channel avatar, never of Jake: do not draw them in scenes."
+          }
+        ],
+        "continuity": "Always the same: long, wavy, sunlit blonde hair swept to one side and past the ears; clear blue eyes; friendly, expressive face with a confident smile. A light cream shirt with a laced V-neck under a brown leather jacket/vest with three brass buttons, and a dark leather strap with a brass buckle across the chest. Brown trousers. No hats, helmets or costume changes unless a scene says so and says why.",
+        "voice": {
+          "provider": "edge-tts",
+          "id": "en-AU-WilliamNeural",
+          "locale": "en-AU",
+          "accent": "Natural, non-exaggerated Australian English",
+          "rate": "+2%",
+          "pitch": "+0%"
+        },
+        "pronunciation": [
+          {
+            "word": "Daladier",
+            "say": "Dalla-dee-ay"
+          }
+        ],
+        "personality": "Curious, confident, witty, approachable, enthusiastic, empathetic and thoughtful. Loves a good story but never at the cost of the truth; takes the human cost of history seriously.",
+        "motivations": "To make history feel alive and understandable, to show how ordinary people lived through big events, and to be honest about what we know, what we can infer and what is dramatized.",
+        "relationships": [],
+        "speakingStyle": "Conversational and clear. Opens with a hook, uses short punchy sentences mixed with longer ones, asks the audience questions, uses dry humour sparingly, and slows down for serious moments. Says \"we know\" for facts, \"probably\" or \"historians think\" for inference, and flags reconstructions.",
+        "performance": "Range: wonder, excitement, suspense, concern, empathy, dry humour, reflection and quiet seriousness. Reacts with a look or a short line rather than overacting. Hosts and narrates, but can stand in a scene, ask a historical figure a question, or react to what they say."
+      }
+    },
+    {
+      "version": 3,
+      "at": 1797245798088,
+      "note": "Narrator only: Jake is heard, never drawn in videos",
+      "data": {
+        "name": "Jake",
+        "type": "host",
+        "status": "active",
+        "description": "The host and narrator of History With Jake: a voice, never on screen. He tells history as cinematic stories, asks the questions the audience is thinking and reacts to what happens, while the maps and the historical people fill the picture.",
         "era": "Today",
         "appearance": {
           "base": "person",

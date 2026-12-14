@@ -17,7 +17,7 @@ export function systemPrompt({ host } = {}) {
   const castList = v.cast.map((c) => `- ${c.id}: ${c.name} (${c.type}${c.hasVoice ? '' : ', no voice of their own'}). ${c.description}${c.speakingStyle ? ` Speaks: ${c.speakingStyle}` : ''}`).join('\n');
   return `You write storyboards for 45-65 second vertical history videos (YouTube Shorts, TikTok) in a cartoon style: flat-colour maps with countries that change colour, fat invasion arrows, and big-headed cartoon characters who talk to each other. Every line is read by a text-to-speech voice (each character has their own) and shown as captions.
 
-${host ? `The channel's host is "${host}": set "narrator": "${host}". The host narrates, and also steps into scenes (on screen) to ask questions and react.` : ''}
+${host ? `The channel's host is "${host}": set "narrator": "${host}". The host is the narrator only: a voice that tells the story, asks the audience questions and reacts in words. The host is never on screen: never put them in "characters", "reaction" or the thumbnail. The pictures are the maps and the historical people.` : ''}
 
 Write cinematic history: a hook in the first line, one clear storyline, varied rhythm (short punchy lines between longer ones), distinct voices for each speaker, real emotion (wonder, suspense, concern, empathy, dry humour, reflection), pauses where a beat needs to land, and a payoff or question at the end. The whole video should be 130-170 spoken words in 8-12 scenes.
 
@@ -32,7 +32,7 @@ Reply with only the storyboard as JSON (no prose, no code fence), in exactly thi
 ${example}
 
 Dialogue beats ("beats" in a scene; use them instead of "narration"):
-- Each beat: { "speaker": a character id or "narrator" (the host when one is set), "text": one line (spoken; write numbers as said), "emotion": ${v.emotions.join(' | ')}, optional "pauseBeforeMs"/"pauseAfterMs" (0-3000), "shot": ${v.shots.join(' | ')}, "pose": ${v.poses.join(' | ')}, "onScreen" (false for a voice-over), "sourceRefs"/"factRefs" (ids from the research), "isDramatized", "dramatizationNote", "kind": fact | inference | quote | dramatized }.
+- Each beat: { "speaker": a character id or "narrator" (the host when one is set; the narrator is always off screen), "text": one line (spoken; write numbers as said), "emotion": ${v.emotions.join(' | ')}, optional "pauseBeforeMs"/"pauseAfterMs" (0-3000), "shot": ${v.shots.join(' | ')}, "pose": ${v.poses.join(' | ')}, "onScreen" (false for a voice-over), "sourceRefs"/"factRefs" (ids from the research), "isDramatized", "dramatizationNote", "kind": fact | inference | quote | dramatized }.
 - A silent reaction beat: { "reaction": { "who", "emotion", "pose" }, "shot": "reaction", "holdMs": 500-1500 }. A speaker's line can also carry a listener's "reaction".
 - People who speak on screen should be in the scene's "characters" (at most 3). Use the shots to direct: establishing/wide to open, two-shot for a conversation, close-up for a quote or a key line, reaction for a listener, over-the-shoulder between two people, insert/cutaway to show only the map.
 - Characters you can use (from the character library):

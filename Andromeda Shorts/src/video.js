@@ -6,7 +6,7 @@ import { FrameRenderer } from './frame.js';
 import { fonts, wrap, outlinedText } from './text.js';
 import { palette } from './palette.js';
 import { drawCharacter } from './characters.js';
-import { resolveCast } from './cast.js';
+import { resolveCast, isVoiceOnly } from './cast.js';
 
 export const W = 1080, H = 1920;
 
@@ -67,7 +67,7 @@ export async function renderThumbnails(story, timeline, dir) {
     const fills = lines.map((_, i) => (i === lines.length - 1 ? palette.highlight : '#ffffff'));
     // people from `thumbnail.characters`, big, along the bottom
     let people = '';
-    (th.characters || []).slice(0, 2).forEach((c, i, all) => {
+    (th.characters || []).filter((c) => !isVoiceOnly(story, c.who)).slice(0, 2).forEach((c, i, all) => {
       const scale = 0.95;
       const x = all.length === 1 ? w - 280 : (i === 0 ? 270 : w - 270);
       const y = h - 150;

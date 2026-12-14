@@ -227,6 +227,16 @@ export function resolveCast(story, id) {
   return null;
 }
 
+/**
+ * The narrator is a voice only: the story's narrator character and any host (Jake) are never
+ * drawn in a scene, a reaction or the thumbnail. They tell the story off screen.
+ */
+export function isVoiceOnly(story, id) {
+  const k = canonId(id);
+  if (!k || k === NARRATOR) return true;
+  return k === canonId(story.narrator) || resolveCast(story, k)?.type === 'host';
+}
+
 export const knownSpeaker = (story, id) => canonId(id) === NARRATOR || !!resolveCast(story, id);
 
 function pct(s) { const m = /^([+-]?\d+)%$/.exec(s || ''); return m ? +m[1] : 0; }

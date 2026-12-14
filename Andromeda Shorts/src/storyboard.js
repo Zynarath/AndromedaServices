@@ -3,7 +3,7 @@
 // what a scene inherits from the scene before it.
 import { knownRegion } from './map.js';
 import { roster, LOOK_OPTIONS } from './characters.js';
-import { resolveCast, canonId, NARRATOR, EMOTIONS, SHOTS, listCharacters } from './cast.js';
+import { resolveCast, isVoiceOnly, canonId, NARRATOR, EMOTIONS, SHOTS, listCharacters } from './cast.js';
 import { palette } from './palette.js';
 import { partitionLine } from './data/history-shapes.js';
 
@@ -95,14 +95,13 @@ export function checkStoryboard(input) {
     }
     const chars = (Array.isArray(sc.characters) ? sc.characters : []).filter((c) => {
       if (!resolveCast(story, c.who)) { warnings.push(`${where}: unknown character "${c.who}" left out`); return false; }
-      return true;
+      return !isVoiceOnly(story, c.who); // the narrator is heard, never seen
     }).map((c) => ({ ...c, who: canonId(c.who) }));
     // people who speak on screen stand in the scene, even if the writer forgot to put them there
     for (const b of sc.beats || []) {
-      for (const id of [b.onScreen !== false && b.speaker !== NARRATOR && b.speaker !== story.narrator ? b.speaker : null, b.reaction?.who]) {
+      for (const id of [b.onScreen !== false && !isVoiceOnly(story, b.speaker) ? b.speaker : null, b.reaction?.who]) {
         if (id && !chars.some((c) => c.who === id) && chars.length < 3) chars.push({ who: id });
       }
-      if (b.onScreen === true && b.speaker === story.narrator && b.speaker && !chars.some((c) => c.who === b.speaker) && chars.length < 3) chars.push({ who: b.speaker });
     }
     if (chars.length > 3) warnings.push(`${where}: only 3 characters fit on screen, the rest were left out`);
     sc.characters = chars.slice(0, 3).map((c, k, all) => ({
@@ -163,6 +162,14 @@ function checkBeats(story, sc, where, warnings) {
         b.reaction = { who, emotion: EMOTIONS[re] ? re : 'shocked' };
         if (raw.reaction.pose && LOOK_OPTIONS.poses.includes(raw.reaction.pose)) b.reaction.pose = raw.reaction.pose;
       } else warnings.push(`${at}: unknown reacting character "${raw.reaction.who}" left out`);
+    }
+    // the narrator is a voice only: no on-screen lines, reactions or shots of them
+    if (isVoiceOnly(story, b.speaker)) b.onScreen = false;
+    if (b.shotTarget && isVoiceOnly(story, b.shotTarget)) delete b.shotTarget;
+    if (b.reaction && isVoiceOnly(story, b.reaction.who)) {
+      delete b.reaction;
+      if (!b.text) return; // a silent reaction of the narrator: nothing left to show
+      if (b.shot === 'reaction') delete b.shot;
     }
     if (!b.text) {
       if (!b.reaction && !b.shot) { warnings.push(`${at} is empty, left out`); return; }

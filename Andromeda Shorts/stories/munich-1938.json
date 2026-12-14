@@ -1,7 +1,7 @@
 {
   "topic": "The Munich Agreement, 1938",
   "title": "The Piece of Paper That Didn't Stop WW2",
-  "description": "In 1938 Britain and France gave Hitler part of Czechoslovakia for a promise of peace. Jake follows the deal from the radio broadcast to the cheering crowds, and to Prague six months later.\n\nQuotes from Chamberlain and Churchill are real and sourced; Daladier's line is a reconstruction of a well-known but unverified anecdote, and Alf is a fictional Londoner. Both are labelled on screen.",
+  "description": "In 1938 Britain and France gave Hitler part of Czechoslovakia for a promise of peace. Jake narrates the deal from the radio broadcast to the cheering crowds, and to Prague six months later.\n\nQuotes from Chamberlain and Churchill are real and sourced; Daladier's line is a reconstruction of a well-known but unverified anecdote, and Alf is a fictional Londoner. Both are labelled on screen.",
   "tags": ["munich agreement", "1938", "chamberlain", "peace for our time", "appeasement", "churchill", "ww2", "history", "history with jake", "czechoslovakia"],
   "hashtags": ["history", "ww2", "historywithjake", "historyshorts", "appeasement"],
   "narrator": "jake",
@@ -10,8 +10,7 @@
     "text": "Peace for our time?",
     "scene": 3,
     "characters": [
-      { "who": "chamberlain", "mood": "smug", "pose": "wave", "holding": "paper" },
-      { "who": "jake", "mood": "worried", "pose": "shrug" }
+      { "who": "chamberlain", "mood": "smug", "pose": "wave", "holding": "paper" }
     ]
   },
   "research": {
@@ -38,9 +37,10 @@
       "title": "Peace for our time?",
       "background": "#e9d6b0",
       "date": "September 1938",
+      "characters": [ { "who": "chamberlain", "side": "center", "mood": "worried", "holding": "paper" } ],
       "beats": [
-        { "speaker": "jake", "text": "September 1938. Europe is one bad week away from war.", "emotion": "suspense", "shot": "medium", "onScreen": true, "factRefs": ["f1"] },
-        { "speaker": "jake", "text": "And one man thinks he can stop it with a piece of paper.", "emotion": "humour", "pose": "point", "pauseBeforeMs": 250, "onScreen": true }
+        { "speaker": "jake", "text": "September 1938. Europe is one bad week away from war.", "emotion": "suspense", "shot": "wide", "factRefs": ["f1"] },
+        { "speaker": "jake", "text": "And one man thinks he can stop it with a piece of paper.", "emotion": "humour", "shot": "medium", "pauseBeforeMs": 250 }
       ]
     },
     {
@@ -57,12 +57,11 @@
     },
     {
       "background": "#d9c7a4",
-      "characters": [ { "who": "chamberlain", "side": "left", "mood": "worried" }, { "who": "jake", "side": "right", "mood": "curious" } ],
+      "characters": [ { "who": "chamberlain", "side": "center", "mood": "worried" } ],
       "beats": [
-        { "speaker": "jake", "text": "Britain's Prime Minister, Neville Chamberlain, goes on the radio.", "emotion": "curious", "shot": "two-shot", "factRefs": ["f1"] },
+        { "speaker": "jake", "text": "Britain's Prime Minister, Neville Chamberlain, goes on the radio.", "emotion": "curious", "shot": "medium", "factRefs": ["f1"] },
         { "speaker": "chamberlain", "text": "A quarrel in a far away country, between people of whom we know nothing.", "emotion": "concern", "shot": "close-up", "sourceRefs": ["s2"], "kind": "quote", "pauseBeforeMs": 200 },
-        { "reaction": { "who": "jake", "emotion": "concern", "pose": "shrug" }, "shot": "reaction", "holdMs": 700 },
-        { "speaker": "jake", "text": "That far away country had nearly fifteen million people in it.", "emotion": "serious", "shot": "over-the-shoulder", "factRefs": ["f2"] }
+        { "speaker": "jake", "text": "That far away country had nearly fifteen million people in it.", "emotion": "serious", "shot": "wide", "pauseBeforeMs": 500, "factRefs": ["f2"] }
       ]
     },
     {
@@ -87,9 +86,9 @@
     },
     {
       "background": "#d7c9b0",
-      "characters": [ { "who": "daladier", "side": "left", "mood": "serious" }, { "who": "jake", "side": "right" } ],
+      "characters": [ { "who": "daladier", "side": "center", "mood": "serious" } ],
       "beats": [
-        { "speaker": "jake", "text": "In Paris, crowds cheer the French leader, Édouard Daladier. He is less impressed.", "emotion": "humour", "shot": "two-shot", "factRefs": ["f5"] },
+        { "speaker": "jake", "text": "In Paris, crowds cheer the French leader, Édouard Daladier. He is less impressed.", "emotion": "humour", "shot": "medium", "factRefs": ["f5"] },
         { "speaker": "daladier", "text": "The fools. They don't know what they're cheering for.", "emotion": "serious", "shot": "close-up", "isDramatized": true, "dramatizationNote": "Reconstructed from a widely repeated but unverified anecdote that Daladier muttered about the crowds; not an exact quote.", "factRefs": ["f5"], "pauseBeforeMs": 250 }
       ]
     },
@@ -97,7 +96,7 @@
       "background": "#cfc3ad",
       "characters": [ { "who": "churchill", "side": "center", "mood": "serious" } ],
       "beats": [
-        { "speaker": "jake", "text": "Winston Churchill tells Parliament what he thinks.", "emotion": "suspense", "onScreen": false },
+        { "speaker": "jake", "text": "Winston Churchill tells Parliament what he thinks.", "emotion": "suspense" },
         { "speaker": "churchill", "text": "We have sustained a total and unmitigated defeat.", "emotion": "serious", "shot": "close-up", "pose": "fist", "sourceRefs": ["s4"], "kind": "quote", "pauseBeforeMs": 300, "pauseAfterMs": 300 }
       ]
     },
@@ -114,11 +113,15 @@
       ]
     },
     {
-      "background": "#e9d6b0",
-      "characters": [ { "who": "jake", "side": "center" } ],
+      "date": "September 1939",
+      "map": {
+        "view": { "center": [17.5, 51.2], "span": 16 },
+        "colors": { "Germany": "germany", "Austria": "germany", "Bohemia and Moravia": "germany", "Poland": "poland" },
+        "arrows": [ { "from": [14.6, 52.6], "to": [19.0, 52.1], "color": "germany", "on": "lasted" } ]
+      },
       "beats": [
-        { "speaker": "jake", "text": "Peace for our time lasted less than a year.", "emotion": "reflective", "shot": "close-up", "factRefs": ["f6"] },
-        { "speaker": "jake", "text": "So, would you have signed it?", "emotion": "curious", "shot": "medium", "pose": "point", "pauseBeforeMs": 400 }
+        { "speaker": "jake", "text": "Peace for our time lasted less than a year.", "emotion": "reflective", "factRefs": ["f6"] },
+        { "speaker": "jake", "text": "So, would you have signed it?", "emotion": "curious", "pauseBeforeMs": 400 }
       ]
     }
   ]

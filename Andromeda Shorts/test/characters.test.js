@@ -108,7 +108,7 @@ test('pronunciation: the voice hears the respelling, the captions show the real 
   assert.deepEqual(restoreWords(words, p).map((w) => [w.text, w.end]), [['Daladier', 0.5], ['flew', 0.7]]);
 });
 
-test('beats: narration comes from the lines, speakers join the scene, unknown speakers are caught', () => {
+test('beats: narration comes from the lines, speakers join the scene, the narrator stays off screen, unknown speakers are caught', () => {
   const { story, warnings } = checkStoryboard({
     narrator: 'jake',
     scenes: [{
@@ -117,6 +117,7 @@ test('beats: narration comes from the lines, speakers join the scene, unknown sp
         { speaker: 'jake', text: 'Who signed it?', emotion: 'curious', shot: 'two-shot' },
         { speakerCharacterId: 'chamberlain', text: 'I did.', emotion: 'proud', shot: 'close-up please', sourceRefs: ['s1'] },
         { reaction: { who: 'jake', emotion: 'shocked' } },
+        { reaction: { who: 'chamberlain', emotion: 'proud' } },
         { speaker: 'ghost', text: 'Boo.' },
         { speaker: 'jake', text: '', emotion: 'nope' },
       ],
@@ -124,7 +125,10 @@ test('beats: narration comes from the lines, speakers join the scene, unknown sp
   });
   const sc = story.scenes[0];
   assert.equal(sc.narration, 'Who signed it? I did. Boo.');
-  assert.deepEqual(sc.characters.map((c) => c.who), ['jake', 'chamberlain']);
+  assert.deepEqual(sc.characters.map((c) => c.who), ['chamberlain'], 'Jake narrates; he is never drawn');
+  assert.equal(sc.beats[0].onScreen, false);
+  assert.ok(sc.beats.every((b) => b.reaction?.who !== 'jake'), 'the narrator has no reactions');
+  assert.equal(sc.beats[2].reaction.who, 'chamberlain');
   assert.equal(sc.beats[1].speaker, 'chamberlain');
   assert.equal(sc.beats[1].shot, 'close-up');
   assert.equal(sc.beats[2].holdMs, 900);
@@ -157,12 +161,12 @@ test('dramatization: real people need a source or a dramatized label; fiction is
 test('a dialogue scene: each line in its own voice, in order, with pauses; mouths move only on real words', async () => {
   const input = { ...munich, cast: cast.snapshotCast(munich) };
   const { story } = checkStoryboard(input);
-  const sc = story.scenes[2]; // Jake, Chamberlain's quote, Jake reacts, Jake again
+  const sc = story.scenes[2]; // Jake (voice), Chamberlain's quote, Jake again
   const v = await speakScene(story, sc, { speakFn: fakeSpeak });
   assert.deepEqual(v.parts.map((p) => p.voice), ['en-AU-WilliamNeural', 'en-GB-RyanNeural', 'en-AU-WilliamNeural']);
-  assert.equal(v.beats.length, 4);
+  assert.equal(v.beats.length, 3);
   assert.ok(v.beats[1].start >= v.beats[0].end + 0.2 - 1e-9, 'pauseBeforeMs');
-  assert.ok(Math.abs(v.beats[2].end - v.beats[2].start - 0.7) < 1e-9, 'a silent reaction holds');
+  assert.ok(v.beats[2].start >= v.beats[1].end + 0.5 - 1e-9, 'a pause lets the quote land');
   assert.ok(v.words.every((w) => w.speaker));
   // the whole video's timeline
   const voice = [];
@@ -170,10 +174,9 @@ test('a dialogue scene: each line in its own voice, in order, with pauses; mouth
   const tl = buildTimeline(story, voice);
   const t3 = tl.scenes[2];
   const ch = t3.characters.find((c) => c.who === 'chamberlain');
-  const jk = t3.characters.find((c) => c.who === 'jake');
   assert.ok(ch.speaks.length > 0 && ch.speaks.every(([a]) => a >= t3.beats[1].start - 1e-9 && a < t3.beats[1].end));
-  assert.ok(jk.speaks.every(([a]) => a < t3.beats[1].start || a >= t3.beats[1].end), 'Jake is silent during the quote');
-  assert.equal(jk.look.hair, 'wavy-long', 'drawn from his profile');
+  assert.ok(tl.scenes.every((s) => !s.characters.some((c) => c.who === 'jake')), 'Jake is only the narrator, never on screen');
+  assert.equal(t3.beats[0].tag, null, 'no name tag for the off-screen narrator');
   assert.equal(t3.beats[1].tag, 'Neville Chamberlain');
   // captions never run two speakers together
   for (const c of tl.captions) assert.equal(new Set(c.words.map((w) => w.speaker || '')).size, 1);
@@ -187,10 +190,10 @@ test('a dialogue scene: each line in its own voice, in order, with pauses; mouth
   const svg5 = fr.overlay(t5, (alf.start + alf.end) / 2, null, {});
   const svg5b = fr.overlay(t5, t5.beats[0].start + 0.3, null, {});
   assert.ok(svg5.length > svg5b.length, 'the dramatized label is drawn only on the dramatized line');
-  const insert = buildTimeline(checkStoryboard({ scenes: [{ background: '#eeeeee', characters: [{ who: 'jake' }], beats: [{ text: 'Look at the map.', shot: 'insert' }] }] }).story,
+  const insert = buildTimeline(checkStoryboard({ scenes: [{ background: '#eeeeee', characters: [{ who: 'churchill' }], beats: [{ text: 'Look at the map.', shot: 'insert' }] }] }).story,
     [await speakScene({}, { beats: [{ speaker: 'narrator', text: 'Look at the map.' }] }, { speakFn: fakeSpeak })]);
-  assert.ok(!new FrameRenderer(insert, 1080, 1920).overlay(insert.scenes[0], 1.0, null, {}).includes('#eec35a'), 'an insert shot hides the people');
-  assert.ok(new FrameRenderer(insert, 1080, 1920).overlay(insert.scenes[0], 0.09, null, {}).includes('#eec35a'));
+  const fi = new FrameRenderer(insert, 1080, 1920);
+  assert.ok(fi.overlay(insert.scenes[0], 0.09, null, {}).length > fi.overlay(insert.scenes[0], 1.0, null, {}).length + 500, 'an insert shot hides the people');
   // the plain narration path is one clip in the narrator voice, as before
   const plain = await speakScene({ voice: 'en-US-GuyNeural' }, { narration: 'Hello there.' }, { speakFn: fakeSpeak });
   assert.equal(plain.parts.length, 1);

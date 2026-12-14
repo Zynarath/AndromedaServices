@@ -26,12 +26,12 @@ the phone. Edit them in the studio (**Characters**) or by hand.
 | `relationships` | `[{ with: <id>, note }]` |
 | `version`, `versions[]` | Every save is a new version with a note and the full data; unchanged saves are not |
 
-**Jake**, the host of History With Jake, is `characters/jake.json`. His official look is the
-profile picture in `characters/jake/reference.png`: long, wavy, sunlit blonde hair, clear blue
-eyes, a confident smile, a cream laced shirt under a brown leather jacket with brass buttons, and a
-leather strap with a buckle. The logo and lettering on that picture belong to the channel avatar,
-not to Jake, and are never drawn in scenes. His voice is `en-AU-WilliamNeural`: natural,
-non-exaggerated Australian English.
+**Jake**, the host of History With Jake, is `characters/jake.json`. In the videos Jake is the
+narrator only: you hear him, you never see him. The story's narrator and any `host` character are
+left out of a scene's `characters`, of reactions and of the thumbnail (their lines are always
+voice-overs), so the pictures are the maps and the historical people. The profile picture in
+`characters/jake/reference.png` stays the channel avatar. His voice is `en-AU-WilliamNeural`:
+natural, non-exaggerated Australian English.
 
 The library also has the historical figures (Chamberlain, Churchill, Daladier, Hitler, Mussolini,
 Roosevelt, Stalin), each with their own voice (an English stand-in for people who spoke another
@@ -68,7 +68,7 @@ A scene can have `beats` instead of `narration`. Each beat is one line, or one s
 | `emotion` (or `delivery`) | neutral, warm, excited, wonder, curious, suspense, concern, empathy, humour, reflective, serious, angry, proud, sad, shocked, whisper, happy: sets the face and the voice's speed, pitch and volume |
 | `pauseBeforeMs`, `pauseAfterMs` | Silence around the line (0-3000). Between two speakers there is always a short breath |
 | `shot` (or `shotOrCameraCue`) | establishing, wide, two-shot, medium, close-up, over-the-shoulder, reaction, insert, cutaway. `shotTarget` picks who the camera frames (default: the speaker, or the one reacting) |
-| `onScreen` | `false` for a voice-over. Characters who speak on screen are added to the scene if missing (3 at most) |
+| `onScreen` | `false` for a voice-over. Characters who speak on screen are added to the scene if missing (3 at most). The narrator is always a voice-over |
 | `pose` | The speaker's pose for this line |
 | `reaction` | `{ who, emotion, pose }`: a listener's reaction during this line, or on its own as a silent beat with `holdMs` |
 | `sourceRefs`, `factRefs` | Ids from the story's `research` |

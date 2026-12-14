@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.3.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.3.1 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
@@ -10,9 +10,10 @@ Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, ph
   goes, fat invasion arrows, dashed front lines, map labels, and big-headed cartoon people
   (Hitler, Stalin, Chamberlain, Churchill, soldiers, kings...) with speech bubbles, blinking
   and talking
-- **Characters who talk to each other**: a host, **Jake** (History With Jake), and a library of
-  reusable characters, each with their own look, voice, accent and personality, kept the same in
-  every episode. Scenes can be conversations with pauses, reactions and camera shots
+- **Characters who talk to each other**: a narrator, **Jake** (History With Jake: you hear him,
+  you never see him), and a library of reusable characters, each with their own look, voice,
+  accent and personality, kept the same in every episode. Scenes can be conversations with
+  pauses, reactions and camera shots
 - **The voice-over**: natural text-to-speech voices, one per character, plus pops, whooshes and thuds
 - **Research**: Claude searches the web first, and every quote is cited or clearly labelled as
   dramatized (see [`CHARACTERS.md`](CHARACTERS.md))
