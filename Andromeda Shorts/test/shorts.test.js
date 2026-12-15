@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkStoryboard } from '../src/storyboard.js';
-import { buildTimeline, findWord, chunkCaptions, withPunctuation, cameraAt, colorStateAt } from '../src/timeline.js';
+import { buildTimeline, findWord, chunkCaptions, withPunctuation, cameraAt, colorStateAt, dateAt } from '../src/timeline.js';
 import { FrameRenderer } from '../src/frame.js';
 import { resolveColors, knownRegion } from '../src/map.js';
+import { changeExtent, sampleMap } from '../src/raster.js';
+import { palette } from '../src/palette.js';
 import { splitBoundary } from '../src/voice.js';
 import { mix, sfx } from '../src/audio.js';
 
@@ -76,6 +78,28 @@ test('regions resolve to countries and 1939 overlays', () => {
   const c = resolveColors({ Germany: 'germany', USSR: '#ff0000' });
   assert.ok(c.country.get('germany') && c.overlay.get('germanEast'));
   assert.equal(c.country.get('belarus'), '#ff0000');
+  // the Sudetenland is the border band only, not the whole of Czechia
+  const su = resolveColors({ Czechoslovakia: 'czech', Sudetenland: 'germany' });
+  assert.equal(su.overlay.get('sudeten'), palette.germany);
+  assert.equal(su.country.get('czechia'), palette.czech);
+});
+
+test('land changing hands sweeps out from its origin, with a glowing front', () => {
+  // two tiny rasters: the right half changes from red to blue
+  const mk = (rgb) => { const d = new Uint8Array(40 * 10 * 4); for (let i = 0; i < 400; i++) { const x = i % 40; const c = x >= 20 ? rgb : [200, 200, 200]; d.set([...c, 255], i * 4); } return { width: 40, height: 10, data: d, ct: { px: 0, py: 0, z: 1, cx: 20, cy: 5 } }; };
+  const a = mk([255, 0, 0]), b = mk([0, 0, 255]);
+  const ext = changeExtent(a, b, [0, 5]);
+  assert.ok(ext.min >= 18 && ext.max >= 38);
+  const out = Buffer.alloc(40 * 10 * 4);
+  const ct = { px: 0, py: 0, z: 1, cx: 20, cy: 5 };
+  const px = (x) => [...out.subarray((5 * 40 + x) * 4, (5 * 40 + x) * 4 + 3)];
+  sampleMap(a, ct, out, 40, 10, b, 0.25, { origin: [0, 5], ...ext });
+  assert.ok(px(37)[0] > 200 && px(37)[2] < 60, 'early on, the far side has not changed yet');
+  const front = [20, 22, 24, 26, 28].map(px);
+  assert.ok(front.some(([r, g, bl]) => r > 150 && g > 150 && bl > 100), 'the front glows');
+  sampleMap(a, ct, out, 40, 10, b, 0.9, { origin: [0, 5], ...ext });
+  assert.ok(px(21)[2] > 200 && px(21)[0] < 60, 'later, the side near the origin has changed');
+  assert.deepEqual(px(5), [200, 200, 200], 'land that does not change is left alone');
 });
 
 test('word matching, punctuation and caption chunks', () => {
@@ -89,7 +113,7 @@ test('word matching, punctuation and caption chunks', () => {
   assert.deepEqual(splitBoundary('September 1st, 1939', 1, 1.8).map((x) => x.text), ['September', '1st,', '1939']);
 });
 
-test('timeline: animations follow the words, camera glides, colours fade', () => {
+test('timeline: animations follow the words, camera glides, land changes hands with a spread', () => {
   const s = JSON.parse(fs.readFileSync(path.join(root, 'stories', 'ww2-start.json'), 'utf8'));
   const { story } = checkStoryboard(s);
   const tl = buildTimeline(story, fakeVoice(story));
@@ -99,9 +123,19 @@ test('timeline: animations follow the words, camera glides, colours fade', () =>
   const west = inv.words.find((x) => x.text.startsWith('west')).start;
   assert.equal(inv.arrows[0].at, west);
   const sc4 = tl.scenes[3];
-  assert.equal(sc4.colorStates.length, 2);
-  const [a, b, k] = colorStateAt(sc4, sc4.colorStates[1].at + 0.25);
-  assert.deepEqual([a, b], [0, 1]); assert.ok(k > 0.4 && k < 0.6);
+  assert.equal(sc4.colorStates.length, 3, 'Austria, then the Sudetenland');
+  const [a, b, k] = colorStateAt(sc4, sc4.colorStates[1].at + sc4.colorStates[1].dur / 2);
+  assert.deepEqual([a, b], [0, 1]); assert.ok(k > 0.45 && k < 0.55);
+  assert.ok(sc4.colorStates[1].dur >= 1, 'the new colour sweeps across, not a quick fade');
+  assert.ok(Array.isArray(sc4.colorStates[1].origin), 'it spreads from somewhere');
+  // the Sudetenland is taken from Germany's side: the German arrow fired on the same word
+  assert.deepEqual(sc4.colorStates[2].origin, sc4.arrows[0].from);
+  // the date tag steps through the changes
+  assert.equal(dateAt(sc4, sc4.start + 0.01).text, '1938');
+  assert.equal(dateAt(sc4, sc4.colorStates[2].at + 0.01).text, 'October 1938');
+  // the camera pushes in a little as land changes hands, then settles
+  const mid = sc4.colorStates[1].at + 0.45;
+  assert.ok(cameraAt(sc4, mid).span < cameraAt(sc4, sc4.colorStates[1].at - 1e-6).span);
   // scene 4 follows a backdrop scene: no glide; scene 7 follows a map scene: glides in
   assert.equal(sc4.camFrom, null);
   const sc7 = tl.scenes[6];

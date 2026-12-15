@@ -1,13 +1,15 @@
 // Turns a checked storyboard plus its voice-over timings into a timeline: when each scene
 // starts, where the camera is, and when every arrow, label, colour change, bubble and caption
 // appears. Animations are tied to words: `"on": "invades"` starts when "invades" is spoken.
-import { resolveColors, easeInOut, lerpCamera } from './map.js';
+import { resolveColors, easeInOut, lerpCamera, regionCentre } from './map.js';
 import { resolveCast, NARRATOR } from './cast.js';
 
 export const LEAD = 0.1;  // silence before each scene's voice
 export const TAIL = 0.22;  // after it
 export const GLIDE = 0.9;  // camera move between map scenes
-export const FADE = 0.5;   // colour change
+export const FADE = 0.5;   // colour change without a spread (duration 0 or no land changes)
+export const SPREAD = 1.5; // land changing hands: the new colour sweeps across it
+export const PUNCH = 0.9;  // the camera's little push-in when it does
 
 export const norm = (w) => String(w).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
@@ -70,23 +72,26 @@ export function buildTimeline(story, voice, { fps = 30 } = {}) {
       const pm = prev?.src.map;
       const same = pm && Math.abs(prev.camTo.center[0] - m.view.center[0]) < 0.01 && Math.abs(prev.camTo.center[1] - m.view.center[1]) < 0.01 && Math.abs(prev.camTo.span - m.view.span) < 0.01;
       sc.camFrom = pm && !same ? prev.camTo : null;
-      // colour states
-      let colors = { ...m.colors };
-      sc.colorStates = [{ at: -Infinity, colors: { ...colors } }];
-      for (const ch of m.changes) {
-        colors = { ...colors, ...ch.colors };
-        const at = when(ch.on, words, start, 0.4);
-        sc.colorStates.push({ at, colors: { ...colors } });
-        sfx.push({ type: 'thud', at });
-      }
-      sc.colorStates.sort((a, b) => a.at - b.at);
-      sc.colorStates.forEach((s) => { s.resolved = resolveColors(s.colors); s.key = JSON.stringify(Object.entries(s.colors).sort()); });
-      sc.labels = m.labels.map((l) => ({ ...l, showAt: when(l.on, words, start, 0.25) }));
       sc.arrows = m.arrows.map((a) => {
         const at = when(a.on, words, start, 0.3);
         sfx.push({ type: 'whoosh', at });
         return { ...a, at, dur: a.duration || 0.9 };
       });
+      // colour states: each change sweeps out from where the new owner comes from
+      let colors = { ...m.colors };
+      sc.colorStates = [{ at: -Infinity, colors: { ...colors } }];
+      for (const ch of m.changes) {
+        const before = colors;
+        colors = { ...colors, ...ch.colors };
+        const at = when(ch.on, words, start, 0.4);
+        const dur = ch.duration != null ? Math.max(0, Number(ch.duration) || 0) : SPREAD;
+        sc.colorStates.push({ at, dur, colors: { ...colors }, origin: ch.from || spreadOrigin(ch, at, before, sc.arrows), ...(ch.date ? { date: String(ch.date) } : {}) });
+        sfx.push({ type: 'thud', at });
+        if (ch.date) sfx.push({ type: 'ding', at });
+      }
+      sc.colorStates.sort((a, b) => a.at - b.at);
+      sc.colorStates.forEach((s) => { s.resolved = resolveColors(s.colors); s.key = JSON.stringify(Object.entries(s.colors).sort()); });
+      sc.labels = m.labels.map((l) => ({ ...l, showAt: when(l.on, words, start, 0.25) }));
       sc.lines = m.lines.map((l) => ({ ...l, at: when(l.on, words, start, 0.3), dur: l.duration || 1.3 }));
     }
     sc.title = src.title ? { text: src.title, at: start } : null;
@@ -106,7 +111,10 @@ export function buildTimeline(story, voice, { fps = 30 } = {}) {
       for (const w of words) if (w.speaker === c.who) speaks.push([w.start, w.end]);
       return { ...c, at, bubbleAt, seed: k * 1.7 + i * 0.37, look, name: r?.name || c.who, speaks };
     });
-    sc.dateChanged = !!src.date && src.date !== prev?.src.date;
+    // the date on screen: the scene's, then each map change that carries one
+    const prevDate = prev ? prev.dates[prev.dates.length - 1].text : null;
+    sc.dates = [{ at: -Infinity, text: src.date || null }, ...(sc.colorStates || []).filter((c) => c.date).map((c) => ({ at: c.at, text: c.date }))];
+    sc.dateChanged = !!src.date && src.date !== prevDate;
     if (sc.dateChanged) sfx.push({ type: 'ding', at: start + 0.05 });
     scenes.push(sc);
     prev = sc;
@@ -165,16 +173,58 @@ export function cameraAt(sc, t) {
   if (sc.camFrom && local < GLIDE) return lerpCamera(sc.camFrom, sc.camView, easeInOut(Math.max(0, local / GLIDE)));
   const begin = sc.camFrom ? GLIDE : 0;
   const u = Math.min(1, Math.max(0, (local - begin) / Math.max(0.1, sc.dur - begin)));
-  return lerpCamera(sc.camView, sc.camTo, easeInOut(u));
+  const cam = lerpCamera(sc.camView, sc.camTo, easeInOut(u));
+  // a small push-in as land changes hands, so the moment lands
+  for (const s of sc.colorStates || []) {
+    const p = (t - s.at) / PUNCH;
+    if (p > 0 && p < 1) cam.span *= 1 - 0.045 * Math.sin(Math.PI * p) * (1 - p * 0.3);
+  }
+  return cam;
 }
 
-/** [stateIndex, nextIndex|null, blend 0..1] for the map colours at time t. */
+/**
+ * Where land that changes colour starts to change: the start of the arrow (of the same colour) fired
+ * closest to the change, else the nearest region that already has the new colour (the new owner), else
+ * the middle of the land itself. [lon, lat] or null.
+ */
+function spreadOrigin(ch, at, before, arrows) {
+  let best = null;
+  const newColors = new Set(Object.values(ch.colors));
+  for (const a of arrows) {
+    if (a.color && !newColors.has(a.color)) continue; // an arrow of another side
+    if (Math.abs(a.at - at) < 4 && (!best || Math.abs(a.at - at) < Math.abs(best.at - at))) best = a;
+  }
+  if (best) return best.from;
+  const changed = Object.keys(ch.colors);
+  const target = changed.map(regionCentre).find(Boolean);
+  let owner = null, dist = Infinity;
+  for (const name of changed) {
+    for (const [other, c] of Object.entries(before)) {
+      if (c !== ch.colors[name] || changed.includes(other)) continue;
+      const p = regionCentre(other);
+      if (!p) continue;
+      const d = target ? Math.hypot(p[0] - target[0], p[1] - target[1]) : 0;
+      if (d < dist) { dist = d; owner = p; }
+    }
+  }
+  return owner || target || null;
+}
+
+/** [stateIndex, nextIndex|null, progress 0..1] for the map colours at time t. */
 export function colorStateAt(sc, t) {
   let k = 0;
   for (let i = 0; i < sc.colorStates.length; i++) if (sc.colorStates[i].at <= t) k = i;
   const s = sc.colorStates[k];
-  if (k > 0 && t < s.at + FADE) return [k - 1, k, (t - s.at) / FADE];
+  const dur = s.dur || FADE;
+  if (k > 0 && t < s.at + dur) return [k - 1, k, (t - s.at) / dur];
   return [k, null, 0];
+}
+
+/** The date shown at time t: { text, at } (at: when it last changed), or null. */
+export function dateAt(sc, t) {
+  let cur = sc.dates?.[0];
+  for (const d of sc.dates || []) if (d.at <= t) cur = d;
+  return cur?.text ? cur : null;
 }
 
 /** The beat being spoken (or held) at time t, or the last one that started; null before the first. */

@@ -25,6 +25,16 @@ export const poland1939 = [
   [17.8, 54.3], [17.75, 54.55], [17.9, 54.8],
 ];
 
+// The Sudetenland (ceded to Germany at Munich, 1938): the border band around the Czech lands.
+// Drawn as everything inside the box but outside the Czech core, clipped to Czechia.
+export const sudetenOuter = [[11.5, 48.3], [11.5, 51.5], [19.2, 51.5], [19.2, 48.3]];
+export const czechCore = [
+  [13.2, 49.4], [13.05, 49.75], [13.3, 50.05], [13.75, 50.3], [14.25, 50.42], [14.75, 50.45], [15.2, 50.4],
+  [15.6, 50.3], [16.1, 50.15], [16.5, 49.98], [16.95, 49.88], [17.45, 49.82], [17.75, 49.72], [18.05, 49.75],
+  [18.45, 49.95], [19.5, 49.9], [19.5, 48.2], [17.15, 48.78], [16.6, 48.9], [16.05, 49.02], [15.5, 48.98],
+  [15.0, 48.92], [14.6, 48.83], [14.2, 48.88], [13.8, 49.05], [13.5, 49.22],
+];
+
 // Where Germany and the USSR split Poland (September 1939), north to south.
 export const partitionLine = [
   [22.9, 54.35], [22.3, 53.5], [21.7, 53.1], [21.9, 52.7], [22.6, 52.4], [23.4, 52.25], [23.65, 52.08],
@@ -40,6 +50,7 @@ const eastOfLine = [...partitionLine, [22.75, 47.0], [35, 47], [35, 57], [22.9, 
 export const overlays = [
   { id: 'germanEast', ring: germanEast, region: 'Germany', noStroke: true,
     redrawAfter: ['Czechia', 'Slovakia'], outlineAfter: ['Lithuania'] },
+  { id: 'sudeten', ring: sudetenOuter, hole: czechCore, clipCountry: 'Czechia', region: 'Sudetenland', optional: true, outlineAfter: ['Czechia'] },
   { id: 'poland1939', ring: poland1939, region: 'Poland' },
   { id: 'polandWest', ring: poland1939, clip: westOfLine, region: 'German-occupied Poland', optional: true },
   { id: 'polandEast', ring: poland1939, clip: eastOfLine, region: 'Soviet-occupied Poland', optional: true },
@@ -55,13 +66,14 @@ export const regions = {
   'USSR': { countries: ['Russia', 'Belarus', 'Ukraine', 'Georgia', 'Armenia', 'Azerbaijan', 'Kazakhstan',
     'Uzbekistan', 'Turkmenistan', 'Kyrgyzstan', 'Tajikistan'] },
   'Soviet Union': { same: 'USSR' },
-  'Czechoslovakia': { countries: ['Czechia', 'Slovakia'] },
+  'Czechoslovakia': { countries: ['Czechia', 'Slovakia'], overlays: ['sudeten'] },
   'Yugoslavia': { countries: ['Slovenia', 'Croatia', 'Bosnia and Herz.', 'Serbia', 'Montenegro', 'Kosovo', 'Macedonia'] },
   'Britain': { countries: ['United Kingdom'] },
   'UK': { countries: ['United Kingdom'] },
   'Great Britain': { countries: ['United Kingdom'] },
-  'Bohemia and Moravia': { countries: ['Czechia'] },
-  'Sudetenland': { countries: ['Czechia'] },
+  'Bohemia and Moravia': { countries: ['Czechia'], overlays: ['sudeten'] },
+  'Czech lands': { countries: ['Czechia'], overlays: ['sudeten'] },
+  'Sudetenland': { overlays: ['sudeten'] },
   'Ireland': { countries: ['Ireland'] },
   'USA': { countries: ['United States of America'] },
   'United States': { countries: ['United States of America'] },
@@ -72,6 +84,6 @@ export const regions = {
 export const labelPoints = {
   'Germany': [10.3, 51.2], 'Poland': [20.5, 52.2], 'USSR': [33, 55.5], 'France': [2.4, 46.8],
   'United Kingdom': [-1.8, 53.2], 'Britain': [-1.8, 53.2], 'UK': [-1.8, 53.2], 'Italy': [12.5, 42.8],
-  'Czechoslovakia': [17.5, 49.3], 'German-occupied Poland': [19.6, 51.9], 'Soviet-occupied Poland': [25.6, 52.2],
+  'Czechoslovakia': [17.5, 49.3], 'Sudetenland': [13.4, 50.45], 'Bohemia and Moravia': [15.3, 49.7], 'German-occupied Poland': [19.6, 51.9], 'Soviet-occupied Poland': [25.6, 52.2],
   'Norway': [9, 61.5], 'Sweden': [15.5, 61], 'Finland': [26, 62.5], 'Spain': [-3.7, 40.2],
 };

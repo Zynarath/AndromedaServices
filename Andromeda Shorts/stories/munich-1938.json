@@ -68,7 +68,7 @@
       "date": "30 September 1938",
       "map": {
         "view": { "center": [13.5, 49.4], "span": 12 },
-        "changes": [ { "on": "hand", "colors": { "Sudetenland": "germany" } } ],
+        "changes": [ { "on": "hand", "colors": { "Sudetenland": "germany" }, "date": "1 October 1938" } ],
         "labels": [ { "text": "Munich", "at": [11.58, 48.14], "on": "Munich" } ]
       },
       "beats": [
@@ -104,7 +104,7 @@
       "date": "March 1939",
       "map": {
         "view": { "center": [15.2, 49.7], "span": 12 },
-        "changes": [ { "on": "Prague", "colors": { "Bohemia and Moravia": "germany" } } ],
+        "changes": [ { "on": "Prague", "colors": { "Bohemia and Moravia": "germany" }, "date": "15 March 1939" } ],
         "labels": [ { "text": "Prague", "at": [14.42, 50.08], "on": "Prague" } ],
         "arrows": [ { "from": [12.6, 50.9], "to": [14.3, 50.1], "color": "germany", "on": "marches" } ]
       },
@@ -113,11 +113,18 @@
       ]
     },
     {
-      "date": "September 1939",
+      "date": "1 September 1939",
       "map": {
-        "view": { "center": [17.5, 51.2], "span": 16 },
-        "colors": { "Germany": "germany", "Austria": "germany", "Bohemia and Moravia": "germany", "Poland": "poland" },
-        "arrows": [ { "from": [14.6, 52.6], "to": [19.0, 52.1], "color": "germany", "on": "lasted" } ]
+        "view": { "center": [21.8, 51.6], "span": 18.5 },
+        "colors": { "Germany": "germany", "Austria": "germany", "Bohemia and Moravia": "germany", "Poland": "poland", "USSR": "ussr" },
+        "changes": [
+          { "on": "lasted", "colors": { "German-occupied Poland": "germany" } },
+          { "on": "year", "colors": { "Soviet-occupied Poland": "ussr" }, "date": "17 September 1939" }
+        ],
+        "arrows": [
+          { "from": [14.6, 52.6], "to": [19.0, 52.1], "color": "germany", "on": "Peace" },
+          { "from": [29.0, 51.8], "to": [25.0, 52.0], "color": "ussr", "on": "year" }
+        ]
       },
       "beats": [
         { "speaker": "jake", "text": "Peace for our time lasted less than a year.", "emotion": "reflective", "factRefs": ["f6"] },

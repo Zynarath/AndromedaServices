@@ -1,13 +1,13 @@
 # Andromeda Shorts
 
-Version 1.3.1 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.4.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
 
 - **The video**: 1080×1920, about a minute, ready to upload
-- **The artwork**: flat-colour maps with historical borders that change colour as the story
-  goes, fat invasion arrows, dashed front lines, map labels, and big-headed cartoon people
+- **The artwork**: flat-colour maps with historical borders where land visibly changes hands as
+  the dates tick on (the new colour sweeps across behind a glowing front line), fat invasion arrows, dashed front lines, map labels, and big-headed cartoon people
   (Hitler, Stalin, Chamberlain, Churchill, soldiers, kings...) with speech bubbles, blinking
   and talking
 - **Characters who talk to each other**: a narrator, **Jake** (History With Jake: you hear him,
@@ -42,7 +42,9 @@ A History With Jake episode with characters talking to each other, the Munich Ag
    captions are placed on those word times.
 4. **Pictures** (`src/map.js`, `src/characters.js`, `src/frame.js`): everything is drawn as vector
    art and rendered with resvg. Each map is drawn once, big, and the camera pans and zooms over
-   it, so a minute of video takes about 3 minutes on a PC.
+   it, so a minute of video takes about 3 minutes on a PC. Land that changes hands is swept over
+   by its new colour with a glowing front line while the date ticks on; arrows cast shadows and
+   flow; scenes wipe into each other; a soft vignette and grain finish the picture.
 5. **Video** (`src/video.js`): ffmpeg turns the frames and the sound into an MP4.
 
 The map uses Natural Earth's modern borders, with 1939 Germany (Pomerania, Silesia, East
@@ -193,7 +195,7 @@ narrated scene looks like this:
     "colors": { "Germany": "germany", "Poland": "poland" },
     "arrows": [{ "from": [13.6, 52.4], "to": [19.4, 52.1], "color": "germany", "on": "west" }],
     "labels": [{ "text": "Poland", "on": "Poland" }],
-    "changes": [{ "on": "south", "colors": { "Slovakia": "slovakia" } }]
+    "changes": [{ "on": "south", "colors": { "German-occupied Poland": "germany" }, "date": "6 October 1939" }]
   },
   "characters": [{ "who": "hitler", "side": "left", "mood": "angry", "pose": "point", "says": "Mine!", "sayOn": "invades" }]
 }
@@ -204,8 +206,13 @@ narrated scene looks like this:
 - `colors` carry on into the next map scenes. Colour names are in `src/palette.js`, or use `#rrggbb`.
 - Places: any country (Natural Earth name, e.g. `Czechia`, `United Kingdom`) or a region from
   `src/data/history-shapes.js` (`Germany` and `Poland` with 1939 borders, `USSR`,
-  `Czechoslovakia`, `Yugoslavia`, `German-occupied Poland`, ...).
+  `Czechoslovakia`, `Sudetenland`, `Bohemia and Moravia`, `Yugoslavia`, `German-occupied Poland`, ...).
 - `on`: the word that starts the animation (or a number of seconds into the scene).
+- `changes`: land changing hands. The new colour sweeps across the land from the side it is
+  taken from (the arrow of the same colour fired nearest, else the new owner; or `from`:
+  [lon, lat]), with a glowing front line, in `duration` seconds (default 1.5), and the camera
+  pushes in a little. With `date`, the date tag at the top flips to it, so one scene can step
+  through a campaign date by date.
 - A scene with `"background": "#e6d3ae"` instead of a map shows the characters on a backdrop.
 - People are characters from the library (`characters/`, by id) or the built-in figures in
   `src/characters.js`. Moods: neutral, happy, excited, curious, thoughtful, serious, worried, sad,
@@ -225,6 +232,8 @@ The plan is to make and upload several videos a day, to several accounts, by its
 - [ ] A worker that makes queued topics and publishes approved slots on time, by itself
 - [x] Characters: Jake as host, a reusable character library, multi-character dialogue, web
       research with cited sources and labelled dramatization (1.3.0)
+- [x] Livelier maps: land sweeps to its new owner behind a glowing front as the dates tick on,
+      the Sudetenland as its own region, richer colours, flowing arrows, scene wipes (1.4.0)
 - [ ] Analytics from the platforms
 - [ ] More channels (designed for, not built: one history channel for now)
 - [ ] More historical borders (Rome, Napoleon, World War 1, the Cold War) and more characters

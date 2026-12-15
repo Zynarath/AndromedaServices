@@ -32,7 +32,7 @@ const ringPath = (ring) => {
 const overlayShapes = overlays.map((o) => {
   const pts = o.ring.map((p) => projection(p));
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  return { ...o, d: ringPath(o.ring), clipD: o.clip ? ringPath(o.clip) : null,
+  return { ...o, d: ringPath(o.ring) + (o.hole ? ringPath(o.hole) : ''), clipD: o.clip ? ringPath(o.clip) : null,
     box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
 });
 
@@ -123,24 +123,27 @@ export function renderMap({ camera, ct: given, colors, W, H }) {
   const id = `m${clipCounter++}`;
 
   let s = `<rect width="${W}" height="${H}" fill="${palette.sea}"/>`;
-  // soft sea texture: a few wavy lines in screen space
-  for (let i = 0; i < 9; i++) {
-    const y = 140 + i * 210 + ((i * 37) % 60);
-    const x = ((i * 173) % 700) + 40;
-    s += `<path d="M${x},${y} q22,-14 44,0 t44,0" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round"/>`;
-  }
   s += `<g transform="translate(${ct.cx},${ct.cy}) scale(${ct.z.toFixed(5)}) translate(${(-ct.px).toFixed(2)},${(-ct.py).toFixed(2)})">`;
+  const all = visible.map((c) => `<path d="${c.d}"/>`).join('');
+  // shallow water along the coasts, in two soft bands, and the shadow the land casts on the sea
+  s += `<g fill="${palette.shallow}" stroke="${palette.shallow}" stroke-linejoin="round" opacity="0.32" stroke-width="${sw(44)}">${all}</g>`;
+  s += `<g fill="${palette.shallow}" stroke="${palette.shallow}" stroke-linejoin="round" opacity="0.7" stroke-width="${sw(20)}">${all}</g>`;
+  s += `<g fill="${palette.seaDeep}" opacity="0.55" transform="translate(${sw(7)},${sw(9)})">${all}</g>`;
   // coastline outline: every country stroked thick and dark underneath
-  s += `<g fill="${palette.land}" stroke="${palette.ink}" stroke-width="${sw(9)}" stroke-linejoin="round">`;
-  for (const c of visible) s += `<path d="${c.d}"/>`;
-  s += '</g>';
-  s += `<g stroke="${palette.border}" stroke-width="${sw(2.2)}" stroke-linejoin="round">`;
+  s += `<g fill="${palette.land}" stroke="${palette.ink}" stroke-width="${sw(8)}" stroke-linejoin="round">${all}</g>`;
+  s += '<g stroke="none">';
   for (const c of visible) s += `<path d="${c.d}" fill="${fillOf(c)}"/>`;
   s += '</g>';
+  // a soft light edge inside every border, so each country reads as a raised, painted shape
+  s += `<g fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="${sw(8)}" stroke-linejoin="round">${all}</g>`;
+  s += `<g fill="none" stroke="${palette.border}" stroke-width="${sw(2.2)}" stroke-linejoin="round">${all}</g>`;
 
   if (intersects(overlayBox, view)) {
     s += `<defs><clipPath id="${id}land"><path d="${overlayLand}"/></clipPath>`;
-    overlayShapes.forEach((o, i) => { if (o.clipD) s += `<clipPath id="${id}c${i}"><path d="${o.clipD}"/></clipPath>`; });
+    overlayShapes.forEach((o, i) => {
+      const cc = o.clipCountry && byName.get(o.clipCountry.toLowerCase());
+      if (o.clipD || cc) s += `<clipPath id="${id}c${i}"><path d="${o.clipD || cc.d}"/></clipPath>`;
+    });
     s += '</defs>';
     overlayShapes.forEach((o, i) => {
       let fill = colors.overlay.get(o.id);
@@ -149,9 +152,13 @@ export function renderMap({ camera, ct: given, colors, W, H }) {
         // the 1939 border is always drawn; uncoloured, it takes the colour of the land
         fill = o.id === 'germanEast' ? (colors.country.get('germany') || palette.land) : palette.land;
       }
+      // a region carved out of one country (the Sudetenland) only shows when it differs from it
+      if (o.clipCountry && fill === (colors.country.get(o.clipCountry.toLowerCase()) || palette.land)) return;
       const stroke = o.noStroke ? 'none' : palette.border;
-      let shape = `<path d="${o.d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw(2.2)}" stroke-linejoin="round"/>`;
-      if (o.clipD) shape = `<g clip-path="url(#${id}c${i})">${shape}</g>`;
+      let shape = `<path d="${o.d}" fill="${fill}" fill-rule="evenodd" stroke="${stroke}" stroke-width="${sw(2.2)}" stroke-linejoin="round"/>`;
+      if (!o.noStroke) shape += `<path d="${o.d}" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="${sw(8)}" stroke-linejoin="round"/>` +
+        `<path d="${o.d}" fill="none" stroke="${palette.border}" stroke-width="${sw(2.2)}" stroke-linejoin="round"/>`;
+      if (o.clipD || o.clipCountry) shape = `<g clip-path="url(#${id}c${i})">${shape}</g>`;
       s += `<g clip-path="url(#${id}land)">${shape}</g>`;
       for (const n of o.redrawAfter || []) {
         const c = byName.get(n.toLowerCase());
@@ -175,6 +182,8 @@ export function renderLabel(text, xy, { size = 46, opacity = 1, scale = 1, fill 
     outlinedText([String(text).toUpperCase()], { font: fonts.label, size, x: 0, y: 0, fill, strokeWidth: size * 0.2 }) + '</g>';
 }
 
+const easeOutC = (u) => 1 - Math.pow(1 - u, 3);
+
 function bezier(p0, p1, p2, t) {
   const u = 1 - t;
   return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
@@ -183,7 +192,7 @@ function bezier(p0, p1, p2, t) {
 /**
  * A fat, curved invasion arrow from a to b (screen points), drawn up to `progress` (0..1).
  */
-export function renderArrow(a, b, progress, { fill = '#7d8794', width = 46, bend = 0.18 } = {}) {
+export function renderArrow(a, b, progress, { fill = '#7d8794', width = 46, bend = 0.18, since = -1 } = {}) {
   if (progress <= 0) return '';
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const len = Math.hypot(dx, dy) || 1;
@@ -215,8 +224,18 @@ export function renderArrow(a, b, progress, { fill = '#7d8794', width = 46, bend
   const h2 = [end[0] + (hy / hl) * hw, end[1] - (hx / hl) * hw];
   const poly = [...left, h1, tip, h2, ...right.reverse()];
   const d = 'M' + poly.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('L') + 'Z';
-  return `<path d="${d}" fill="${fill}" stroke="${palette.ink}" stroke-width="7" stroke-linejoin="round"/>` +
+  // a drop shadow, the arrow, a light stripe flowing along it towards the tip, and a ring where it lands
+  const mid = 'M' + body.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('L');
+  const flow = Math.max(0, since + 0.9) * 140;
+  let out = `<path d="${d}" fill="#000" fill-opacity="0.22" transform="translate(8,11)"/>` +
+    `<path d="${d}" fill="${fill}" stroke="${palette.ink}" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="${mid}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="${(width * 0.16).toFixed(1)}" stroke-linecap="round" stroke-dasharray="${(width * 0.5).toFixed(0)} ${(width * 0.9).toFixed(0)}" stroke-dashoffset="${(-flow).toFixed(1)}"/>` +
     `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3" transform="translate(-3,-3)"/>`;
+  if (since >= 0 && since < 0.6) {
+    const u = since / 0.6;
+    out += `<circle cx="${tip[0].toFixed(1)}" cy="${tip[1].toFixed(1)}" r="${(width * 0.5 + width * 2.2 * easeOutC(u)).toFixed(1)}" fill="none" stroke="#ffffff" stroke-opacity="${(0.9 * (1 - u)).toFixed(3)}" stroke-width="${(10 * (1 - u) + 2).toFixed(1)}"/>`;
+  }
+  return out;
 }
 
 /** A dashed line through lon/lat points, drawn up to progress. */

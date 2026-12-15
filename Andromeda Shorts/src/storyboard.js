@@ -68,7 +68,13 @@ export function checkStoryboard(input) {
       m.view = m.view || lastView || { center: [15, 50], span: 40 };
       // colours carry on from the last map unless `reset` is set
       m.colors = { ...(m.reset ? {} : lastColors), ...cleanColors(m.colors, where) };
-      m.changes = (Array.isArray(m.changes) ? m.changes : []).map((c) => ({ ...c, colors: cleanColors(c.colors, where) }))
+      m.changes = (Array.isArray(m.changes) ? m.changes : []).map((c) => {
+        const out = { ...c, colors: cleanColors(c.colors, where) };
+        if (out.from != null && !isLonLat(out.from)) { warnings.push(`${where}: a map change has a bad "from", left out`); delete out.from; }
+        if (out.duration != null) out.duration = Math.max(0, Math.min(6, Number(out.duration) || 0));
+        if (out.date != null) out.date = String(out.date).slice(0, 40);
+        return out;
+      })
         .filter((c) => Object.keys(c.colors).length);
       m.labels = (Array.isArray(m.labels) ? m.labels : []).filter((l) => {
         if (l.at && !isLonLat(l.at)) { warnings.push(`${where}: label "${l.text}" has a bad position, left out`); return false; }

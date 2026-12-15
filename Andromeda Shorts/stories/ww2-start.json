@@ -132,7 +132,15 @@
             "on": "Austria",
             "colors": {
               "Austria": "germany"
-            }
+            },
+            "date": "March 1938"
+          },
+          {
+            "on": "Sudetenland",
+            "colors": {
+              "Sudetenland": "germany"
+            },
+            "date": "October 1938"
           }
         ],
         "labels": [
@@ -214,9 +222,10 @@
           {
             "on": "swallows",
             "colors": {
-              "Czechia": "germany",
+              "Bohemia and Moravia": "germany",
               "Slovakia": "slovakia"
-            }
+            },
+            "date": "15 March 1939"
           }
         ],
         "labels": [
@@ -420,6 +429,15 @@
             "on": "east",
             "bend": -0.15
           }
+        ],
+        "changes": [
+          {
+            "on": "east",
+            "colors": {
+              "Soviet-occupied Poland": "ussr"
+            },
+            "date": "Late September 1939"
+          }
         ]
       }
     },
@@ -447,7 +465,8 @@
             "colors": {
               "German-occupied Poland": "germany",
               "Soviet-occupied Poland": "ussr"
-            }
+            },
+            "date": "6 October 1939"
           }
         ]
       }

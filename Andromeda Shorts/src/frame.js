@@ -1,11 +1,13 @@
 // Draws one frame: the map (or a plain backdrop), then everything that moves on top.
-import { cameraTransform, project, regionCentre, renderLabel, renderArrow, renderLine } from './map.js';
-import { cameraAt, colorStateAt, beatAt } from './timeline.js';
+import { cameraTransform, project, projection, regionCentre, renderLabel, renderArrow, renderLine } from './map.js';
+import { cameraAt, colorStateAt, beatAt, dateAt } from './timeline.js';
 import { EMOTIONS, NARRATOR } from './cast.js';
 import { drawCharacter } from './characters.js';
 import { fonts, wrap, outlinedText, measure, linePath } from './text.js';
 import { palette, color as named, darker, lighter } from './palette.js';
-import { makeMapRaster, sampleMap, rasterize, composite, svgDoc } from './raster.js';
+import { makeMapRaster, sampleMap, changeExtent, makeShade, applyShade, rasterize, composite, svgDoc } from './raster.js';
+
+const TRANSITION = 0.32; // the wipe between two scenes that are not both maps
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
@@ -40,10 +42,32 @@ export class FrameRenderer {
     return s[0];
   }
 
-  /** RGBA (premultiplied, opaque) for time t. opts: { captions: true, extra: svg } */
+  /** RGBA (premultiplied, opaque) for time t. opts: { captions: true, extra: svg, transition: true } */
   render(t, opts = {}) {
     const sc = this.sceneAt(t);
+    this.drawScene(sc, t, this.base, opts);
+    // a quick diagonal wipe into the scene, unless the camera glides there across the map
+    const prev = sc.index > 0 ? this.tl.scenes[sc.index - 1] : null;
+    const local = t - sc.start;
+    if (prev && local >= 0 && local < TRANSITION && opts.transition !== false && !(sc.src.map && prev.src.map)) {
+      wipe(this.base, this.lastFrame(prev, opts), easeInOutQ(local / TRANSITION), this.W, this.H);
+    }
+    return this.base;
+  }
+
+  /** The last frame of a scene (kept for the wipe into the next one). */
+  lastFrame(sc, opts) {
+    if (this.last?.index !== sc.index) {
+      const buf = Buffer.alloc(this.W * this.H * 4);
+      this.drawScene(sc, sc.end - 1e-3, buf, opts);
+      this.last = { index: sc.index, buf };
+    }
+    return this.last.buf;
+  }
+
+  drawScene(sc, t, out, opts) {
     const { W, H } = this;
+    this.shade ??= makeShade(W, H);
     let ct = null;
     if (sc.src.map) {
       const cam = cameraAt(sc, t);
@@ -51,15 +75,31 @@ export class FrameRenderer {
       const [a, b, k] = colorStateAt(sc, t);
       const ra = this.raster(sc, sc.colorStates[a]);
       const rb = b != null ? this.raster(sc, sc.colorStates[b]) : null;
-      sampleMap(ra, ct, this.base, W, H, rb, k);
+      sampleMap(ra, ct, out, W, H, rb, k, rb ? this.spread(sc, b, ra, rb) : null);
     } else {
       const c = named(sc.src.background, palette.paper);
       const r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), bl = parseInt(c.slice(5, 7), 16);
-      for (let i = 0; i < this.base.length; i += 4) { this.base[i] = r; this.base[i + 1] = g; this.base[i + 2] = bl; this.base[i + 3] = 255; }
+      for (let i = 0; i < out.length; i += 4) { out[i] = r; out[i + 1] = g; out[i + 2] = bl; out[i + 3] = 255; }
     }
     const top = this.overlay(sc, t, ct, opts);
-    if (top) composite(this.base, rasterize(svgDoc(W, H, top)).data);
-    return this.base;
+    if (top) composite(out, rasterize(svgDoc(W, H, top)).data);
+    applyShade(out, this.shade);
+    return out;
+  }
+
+  /** How colour state `b` of a scene spreads over the land that changes (raster pixels), or null to fade. */
+  spread(sc, b, ra, rb) {
+    const st = sc.colorStates[b];
+    if (!st.origin || !st.dur) return null;
+    const key = `${sc.index}|${b}`;
+    this.spreads ??= new Map();
+    if (!this.spreads.has(key)) {
+      const [x, y] = projection(st.origin);
+      const origin = [(x - ra.ct.px) * ra.ct.z + ra.ct.cx, (y - ra.ct.py) * ra.ct.z + ra.ct.cy];
+      const ext = changeExtent(ra, rb, origin);
+      this.spreads.set(key, ext ? { origin, ...ext } : null);
+    }
+    return this.spreads.get(key);
   }
 
   overlay(sc, t, ct, opts) {
@@ -70,7 +110,7 @@ export class FrameRenderer {
       for (const l of sc.lines) s += renderLine(l.points, ct, clamp01((t - l.at) / l.dur), { stroke: named(l.color, palette.ink), dashed: l.dashed !== false });
       for (const a of sc.arrows) {
         const p = clamp01((t - a.at) / a.dur);
-        s += renderArrow(project(a.from, ct), project(a.to, ct), easeOut(p), { fill: lighter(named(a.color, palette.germany), 0.05), width: 46, bend: a.bend ?? 0.18 });
+        s += renderArrow(project(a.from, ct), project(a.to, ct), easeOut(p), { fill: lighter(named(a.color, palette.germany), 0.05), width: 46, bend: a.bend ?? 0.18, since: t - a.at - a.dur });
       }
       for (const l of sc.labels) {
         const p = clamp01((t - l.showAt) / 0.3);
@@ -78,20 +118,26 @@ export class FrameRenderer {
         const pos = Array.isArray(l.at) ? l.at : regionCentre(l.region || l.text);
         if (!pos) continue;
         const xy = project(pos, ct);
+        // keep labels out of the caption band, where they would hide behind the words
+        const capY = sc.title ? L.capY + 80 : L.capY;
+        if (opts.captions !== false && !sc.characters.length && Math.abs(xy[1] - capY) < 115) xy[1] = capY - 125;
         s += renderLabel(l.text || l.region, xy, { size: (l.size || 1) * 46, opacity: p, scale: easeOutBack(p) });
       }
     }
     if (sc.title) s += title(sc, t, L);
     const beat = beatAt(sc, t);
     const shot = shotAt(sc, t, L);
+    // a slow push-in over the whole scene, so people never stand perfectly still
+    const drift = 1 + 0.045 * easeInOutQ(clamp01((t - sc.start) / Math.max(0.5, sc.dur)));
+    shot.tx = shot.tx * drift + (1 - drift) * L.W / 2; shot.ty = shot.ty * drift + (1 - drift) * L.feetY * 0.8; shot.s *= drift;
     let people = '';
     sc.characters.forEach((c) => { people += character(c, sc, t, L, beat); });
     sc.characters.forEach((c) => { people += bubble(c, sc, t, L); });
     if (people && shot.a > 0.01) {
-      const m = shot.s !== 1 || shot.tx || shot.ty ? ` transform="matrix(${shot.s.toFixed(4)},0,0,${shot.s.toFixed(4)},${shot.tx.toFixed(1)},${shot.ty.toFixed(1)})"` : '';
+      const m = Math.abs(shot.s - 1) > 1e-4 || shot.tx || shot.ty ? ` transform="matrix(${shot.s.toFixed(4)},0,0,${shot.s.toFixed(4)},${shot.tx.toFixed(1)},${shot.ty.toFixed(1)})"` : '';
       s += `<g${m}${shot.a < 1 ? ` opacity="${shot.a.toFixed(3)}"` : ''}>${people}</g>`;
     }
-    if (sc.src.date && opts.date !== false) s += dateTag(sc, t, L);
+    if (opts.date !== false) s += dateTag(sc, t, L);
     if (beat?.isDramatized && opts.captions !== false) s += dramatizedTag(beat, t, L);
     if (opts.captions !== false) s += this.caption(sc, t, beat);
     if (opts.extra) s += opts.extra;
@@ -266,14 +312,42 @@ function bubble(c, sc, t, L) {
 }
 
 function dateTag(sc, t, L) {
-  const p = sc.dateChanged ? clamp01((t - sc.start) / 0.4) : 1;
+  const d = dateAt(sc, t);
+  if (!d) return '';
+  let txt = d.text, sy = 1, pop = 1;
+  let p = 1;
+  if (Number.isFinite(d.at)) {
+    // a new date during the scene: the tag flips over to it
+    const u = clamp01((t - d.at) / 0.45);
+    if (u < 0.5) { const i = sc.dates.indexOf(d); txt = sc.dates.slice(0, i).reverse().find((x) => x.text && x.at <= t)?.text || txt; }
+    sy = Math.max(0.04, Math.abs(Math.cos(Math.PI * u)));
+    pop = 1 + 0.12 * Math.sin(Math.PI * clamp01((u - 0.5) * 2));
+  } else if (sc.dateChanged) p = clamp01((t - sc.start) / 0.4);
   const size = 58;
-  const txt = String(sc.src.date).toUpperCase();
+  txt = String(txt).toUpperCase();
   const w = measure(txt, fonts.label, size) + 70, h = size * 1.45;
   const y = L.dateY - (1 - easeOutBack(p)) * 200;
   const x = L.W / 2;
-  return `<g transform="translate(${x},${y.toFixed(1)}) rotate(-2.5)">` +
+  return `<g transform="translate(${x},${y.toFixed(1)}) rotate(-2.5) scale(${pop.toFixed(3)},${(pop * sy).toFixed(3)})">` +
     `<rect x="${-w / 2 + 8}" y="${-h / 2 + 10}" width="${w}" height="${h}" rx="12" fill="#000" fill-opacity="0.25"/>` +
     `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="${palette.paper}" stroke="${palette.ink}" stroke-width="6"/>` +
     `<path d="${linePath(txt, fonts.label, size, 0, size * 0.36, 'middle')}" fill="#b3342b"/></g>`;
+}
+
+/** A diagonal wipe from `from` (the last scene) to `to` (in place), with a bright edge. */
+function wipe(to, from, p, W, H) {
+  const band = 0.035, span = W * 0.8 + H * 0.45;
+  const edge = p * (1 + 2 * band) - band;
+  const hl = [1, 3, 5].map((i) => parseInt(palette.highlight.slice(i, i + 2), 16));
+  for (let y = 0; y < H; y++) {
+    const sy = (H - y) * 0.45;
+    let o = y * W * 4;
+    for (let x = 0; x < W; x++, o += 4) {
+      const s = (x * 0.8 + sy) / span - edge;
+      if (s < -band) continue; // the new scene
+      if (s > band) { to[o] = from[o]; to[o + 1] = from[o + 1]; to[o + 2] = from[o + 2]; continue; }
+      const ink = Math.abs(Math.abs(s) - band) < band * 0.18;
+      if (ink) { to[o] = 29; to[o + 1] = 29; to[o + 2] = 31; } else { to[o] = hl[0]; to[o + 1] = hl[1]; to[o + 2] = hl[2]; }
+    }
+  }
 }

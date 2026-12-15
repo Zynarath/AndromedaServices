@@ -1,32 +1,34 @@
 // Colours for the cartoon look. Storyboards use these names ("germany", "allies"...) or any
 // #hex colour.
 export const palette = {
-  sea: '#8fd0e6',
-  seaDeep: '#7cc3dc',
-  land: '#efe4c6',        // land nobody in the story owns
-  border: '#5d5446',
+  sea: '#5cb8dc',
+  seaDeep: '#3f97c2',     // the shadow land casts on the sea
+  shallow: '#a6e1f2',     // the light band of shallow water along the coasts
+  land: '#f4e7c5',        // land nobody in the story owns
+  border: '#5b4a39',
   ink: '#1d1d1f',
   paper: '#fff8e6',
   highlight: '#ffd23f',   // the word being spoken in captions
+  front: '#fff3b0',       // the glowing edge of territory as it changes hands
 
-  germany: '#7d8794',
-  poland: '#ee6b7b',
-  ussr: '#c23b30',
-  france: '#4a82d9',
-  uk: '#e3a53c',
-  allies: '#4a82d9',
-  italy: '#62b05c',
-  japan: '#f2f2f2',
-  usa: '#3b62b8',
-  neutral: '#d9cfb4',
-  hungary: '#a7c470',
-  romania: '#e6cf5a',
-  slovakia: '#a3acb7',
-  lithuania: '#c9a46b',
-  austria: '#e0e0e0',
-  czech: '#5fb3b3',
-  red: '#d8433b', blue: '#3d7bd6', green: '#58a65a', yellow: '#f0c93a', orange: '#ec8a35',
-  purple: '#8a62c7', grey: '#8f959c', gray: '#8f959c', black: '#2b2b2b', white: '#ffffff', brown: '#8b6a44',
+  germany: '#5e6a7b',
+  poland: '#ec4f61',
+  ussr: '#c8332b',
+  france: '#3b7ddd',
+  uk: '#f2a531',
+  allies: '#3b7ddd',
+  italy: '#44ac57',
+  japan: '#f6f1e7',
+  usa: '#2c5cb8',
+  neutral: '#dccfac',
+  hungary: '#97c255',
+  romania: '#f3c845',
+  slovakia: '#97a6b8',
+  lithuania: '#d6a357',
+  austria: '#d99ac2',
+  czech: '#22b3a3',
+  red: '#dc3d35', blue: '#3a78d8', green: '#4caf50', yellow: '#f3c93a', orange: '#f0862e',
+  purple: '#8b5cd0', grey: '#8a919a', gray: '#8a919a', black: '#2b2b2b', white: '#ffffff', brown: '#8b6a44',
 };
 
 export function color(c, fallback = palette.land) {
