@@ -34,6 +34,9 @@ test('package versions match', () => {
   const manifest = fs.readFileSync(path.join(root, 'android', 'AndroidManifest.xml'), 'utf8');
   assert.match(manifest, /android:versionName="([^"]+)"/);
   assert.equal(manifest.match(/android:versionName="([^"]+)"/)[1], pkg.version, 'the Android app version');
+  const exe = fs.readFileSync(path.join(root, 'windows', 'AndromedaShorts.cs'), 'utf8');
+  assert.equal(exe.match(/AssemblyVersion\("([^"]+)"\)/)[1], `${pkg.version}.0`, 'the Windows app version');
+  assert.ok(fs.existsSync(path.join(root, 'Andromeda Shorts.exe')), 'the Windows app is built');
 });
 
 for (const f of stories) {

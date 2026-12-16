@@ -1,6 +1,6 @@
 # Andromeda Shorts
 
-Version 1.4.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
+Version 1.5.0 · part of [Andromeda Services](../README.md) (a separate app: it doesn't need or touch the others)
 
 Makes cartoon history videos for **YouTube Shorts** and **TikTok** (vertical, phone-sized) from a topic. You type
 "How World War 2 started"; it gives you:
@@ -157,6 +157,30 @@ A phone takes longer than a PC (10–20 minutes a video) and gets warm; keep it 
 
 ## Use it on a PC
 
+### Windows: `Andromeda Shorts.exe`
+
+1. Install **Node.js LTS** (20 or newer) from <https://nodejs.org>, if you haven't already.
+2. Double-click **`Andromeda Shorts.exe`** in this folder. If Windows says it protected your PC
+   (the repository was downloaded as a ZIP): *More info* → *Run anyway*.
+
+The first time, it installs the packages (about a minute). If ffmpeg is missing, press
+**Install ffmpeg** (it uses winget), or pick `ffmpeg.exe` in **Settings**. Then it starts the
+studio without a console window and opens it in your browser, at <http://localhost:8093>.
+
+- **Settings**: your Claude API key (to write scripts from any topic; without one the ready-made
+  scripts still work), kept on this PC and encrypted for your Windows account; where ffmpeg is;
+  the port; whether to open the browser by itself.
+- **Videos folder** opens `output\`, where finished videos are. **Stop** / **Start** the studio.
+- The link at the bottom puts Andromeda Shorts on the desktop and in the Start menu.
+- Closing the window stops the studio. After an update (a new `package-lock.json`) it installs
+  the new packages by itself on the next start.
+
+It is built from `windows/AndromedaShorts.cs` with the C# compiler that comes with Windows:
+run `windows\build.bat` (or `windows/build.sh` with Mono on Linux).
+`"Andromeda Shorts.exe" --check` prints what it finds (Node.js, packages, ffmpeg, key) without a window.
+
+### From the command line (Windows, Mac, Linux)
+
 Install Node.js 20+ and ffmpeg (`winget install ffmpeg` on Windows), then in this folder:
 
 ```sh
@@ -234,6 +258,7 @@ The plan is to make and upload several videos a day, to several accounts, by its
       research with cited sources and labelled dramatization (1.3.0)
 - [x] Livelier maps: land sweeps to its new owner behind a glowing front as the dates tick on,
       the Sudetenland as its own region, richer colours, flowing arrows, scene wipes (1.4.0)
+- [x] A Windows app, `Andromeda Shorts.exe` (1.5.0)
 - [ ] Analytics from the platforms
 - [ ] More channels (designed for, not built: one history channel for now)
 - [ ] More historical borders (Rome, Napoleon, World War 1, the Cold War) and more characters
